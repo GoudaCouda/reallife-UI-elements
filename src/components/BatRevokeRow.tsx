@@ -236,25 +236,23 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
 
   const walkDurationMs = Math.round(Math.min(620, Math.max(360, 240 + walkDistPx * 1.15)));
 
-  // Dramatic bat arc: coiled high behind shoulder -> whipped hard through on contact
+  // Flattened horizontal bat plane with scaleX depth whip through the camera
   const batTransform =
     phase === 'windup'
-      ? 'rotate(66deg) translate(3px, -4px)'
+      ? 'rotate(48deg) translate(5px, -3px) scaleX(0.85)'
       : phase === 'swing'
-        ? 'rotate(-138deg) translate(-8px, 3px)'
+        ? 'rotate(-108deg) translate(-6px, 4px) scaleX(1.18)'
         : isHolding
           ? `rotate(${(charge * 22).toFixed(1)}deg)`
           : 'rotate(12deg)';
 
-  // Pivot from the waist/hips rather than the left edge:
-  // windup: coil back (rotateY), slight forward waist hinge (rotateX), back-shoulder dip (rotateZ)
-  // swing:  whip hips through, uppercut shoulder tilt, and drive forward into the key
+  // Drop rotateX completely; use skewX for athletic hip-to-shoulder coil & drive
   const torsoTwist =
     phase === 'windup'
-      ? 'perspective(380px) rotateY(-36deg) rotateX(12deg) rotateZ(7deg) translate(3px, 1px)'
+      ? 'perspective(420px) rotateY(-34deg) skewX(-12deg) translateX(4px)'
       : phase === 'swing'
-        ? 'perspective(380px) rotateY(48deg) rotateX(-8deg) rotateZ(-9deg) translate(-7px, -1px)'
-        : 'perspective(380px) rotateY(0deg) rotateX(0deg) rotateZ(0deg)';
+        ? 'perspective(420px) rotateY(46deg) skewX(14deg) translateX(-7px)'
+        : 'perspective(420px) rotateY(0deg) skewX(0deg)';
 
   // Front (left) leg: lifts and coils on windup, plants firmly forward on swing
   const leftLegTransform =
@@ -455,6 +453,21 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                     animation: isWalking ? 'batWalkBob 310ms ease-in-out infinite' : 'none',
                   }}
                 >
+                  {/* Horizontal swing smear arc to sell the baseball bat plane */}
+                  {phase === 'swing' && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 60 36"
+                      className="pointer-events-none absolute -left-[38px] -top-[4px] w-[54px] h-[34px] overflow-visible z-40"
+                      style={{animation: 'batSwingSmear 160ms ease-out forwards'}}
+                    >
+                      <path
+                        d="M46 6 C22 2, 6 12, 4 28 C14 18, 28 14, 48 15 Z"
+                        fill="rgba(224, 60, 20, 0.22)"
+                      />
+                    </svg>
+                  )}
+
                   {/* Left arm + wooden baseball bat (grows/stretches out 1st) */}
                   {showLeftArm && (
                     <span
@@ -573,6 +586,10 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
       </div>
 
       <style>{`
+        @keyframes batSwingSmear {
+          0% { opacity: 0.95; transform: scale(0.85) rotate(8deg); }
+          100% { opacity: 0; transform: scale(1.12) rotate(-14deg); }
+        }
         @keyframes batArmStretchLeft {
           0% { opacity: 0; transform: scaleX(0.08) scaleY(0.75); }
           68% { opacity: 1; transform: scaleX(1.14) scaleY(0.95); }
