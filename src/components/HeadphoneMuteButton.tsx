@@ -153,64 +153,51 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
                 : 'none',
       }}
     >
-      <Bell
-        className="w-[15px] h-[15px] relative z-10 transition-opacity duration-200"
-        strokeWidth={1.8}
-        style={{opacity: muted ? 0.55 : 1}}
-      />
+      {/* Bell icon with tiny headphones fitted RIGHT ON THE BELL */}
+      <span className="relative inline-flex items-center justify-center w-[20px] h-[20px] overflow-visible">
+        <Bell
+          className="w-[15px] h-[15px] relative z-10 transition-opacity duration-200"
+          strokeWidth={1.8}
+          style={{opacity: muted ? 0.6 : 1}}
+        />
 
-      {/* Snug fitted headphones hugging the EXACT outer edges of the 36×36 button */}
-      {showHeadphones && (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 44 30"
-          className="pointer-events-none absolute left-1/2 -top-[4px] w-[44px] h-[30px] overflow-visible z-20"
-          style={{
-            transform: `translate(-50%, ${hpY}px)`,
-            opacity: phase === 'takingOff' ? 0 : 1,
-            transition:
-              phase === 'clamped'
-                ? 'transform 140ms cubic-bezier(0.2, 0.9, 0.25, 1.15)'
-                : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
-          }}
-        >
-          {/* Thin tight headband sitting flush on top edge of the 36×36 button */}
-          <path
-            d="M4.5 18 C4.5 3.5, 39.5 3.5, 39.5 18"
-            fill="none"
-            stroke="var(--ink, #111113)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-          {/* Small snug ear cups clamped directly against button left (x=4) and right (x=40) */}
-          <rect x="1.5" y="16" width="4.8" height="10" rx="2.4" fill="var(--ink, #111113)" />
-          <rect x="37.7" y="16" width="4.8" height="10" rx="2.4" fill="var(--ink, #111113)" />
-        </svg>
-      )}
+        {/* Miniature fitted headphones hugging the actual 15px bell icon */}
+        {showHeadphones && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 20"
+            className="pointer-events-none absolute left-1/2 top-1/2 w-[22px] h-[18px] overflow-visible z-20"
+            style={{
+              transform: `translate(-50%, calc(-50% + ${hpY}px))`,
+              opacity: phase === 'takingOff' ? 0 : 1,
+              transition:
+                phase === 'clamped'
+                  ? 'transform 140ms cubic-bezier(0.2, 0.9, 0.25, 1.15)'
+                  : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
+            }}
+          >
+            {/* Thin headband curving tightly over the bell crown */}
+            <path
+              d="M3.2 12 C3.2 2.2, 20.8 2.2, 20.8 12"
+              fill="none"
+              stroke="var(--ink, #111113)"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+            />
+            {/* Tiny ear cups clamped directly against both sides of the bell */}
+            <rect x="1.1" y="9.5" width="3.4" height="6.2" rx="1.6" fill="var(--ink, #111113)" />
+            <rect x="19.5" y="9.5" width="3.4" height="6.2" rx="1.6" fill="var(--ink, #111113)" />
 
-      {/* Tiny tucked hands gripping the ear cups briefly as they slide on/off (no giant noodle arms) */}
-      {showHands && (
-        <>
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-[5px] z-30 w-[4px] h-[4px] rounded-full"
-            style={{
-              top: `${16 + hpY}px`,
-              backgroundColor: 'var(--ink, #111113)',
-              transition: 'top 160ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-[5px] z-30 w-[4px] h-[4px] rounded-full"
-            style={{
-              top: `${16 + hpY}px`,
-              backgroundColor: 'var(--ink, #111113)',
-              transition: 'top 160ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          />
-        </>
-      )}
+            {/* Tiny hands gripping the ear cups briefly as they slide onto the bell */}
+            {showHands && (
+              <>
+                <circle cx="-0.6" cy="12.6" r="1.5" fill="var(--ink, #111113)" />
+                <circle cx="24.6" cy="12.6" r="1.5" fill="var(--ink, #111113)" />
+              </>
+            )}
+          </svg>
+        )}
+      </span>
 
       <style>{`
         @keyframes hpSnugDip {

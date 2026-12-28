@@ -63,47 +63,50 @@ class HeadphoneAudioEngine {
     thud.stop(now + 0.11);
   }
 
-  /** Cute, pitched, irritated closed-mouth "hmm" hum (zero white-noise static). */
+  /** Cute little animated-character annoyed "hm-pf!" vocal huff (no static). */
   public playSigh() {
     const ctx = this.ensureContext();
     if (!ctx || !this.master) return;
     const now = ctx.currentTime;
 
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(560, now);
-    lp.frequency.exponentialRampToValueAtTime(340, now + 0.28);
-    lp.connect(this.master);
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(920, now);
+    formant.frequency.exponentialRampToValueAtTime(640, now + 0.19);
+    formant.Q.setValueAtTime(1.6, now);
+    formant.connect(this.master);
 
-    // Warm pitched vocal-like hum dipping down ("hmmm")
-    const fund = ctx.createOscillator();
-    fund.type = 'triangle';
-    fund.frequency.setValueAtTime(220, now);
-    fund.frequency.linearRampToValueAtTime(212, now + 0.05);
-    fund.frequency.exponentialRampToValueAtTime(148, now + 0.26);
+    // Quick expressive two-beat "hm-pf!" pitch contour (cute annoyed character register)
+    const voice = ctx.createOscillator();
+    voice.type = 'sawtooth';
+    voice.frequency.setValueAtTime(380, now);
+    voice.frequency.exponentialRampToValueAtTime(490, now + 0.048); // tiny indignantly-raised "hm"
+    voice.frequency.exponentialRampToValueAtTime(255, now + 0.195); // grumpy drop "-pf!"
 
-    const fg = ctx.createGain();
-    fg.gain.setValueAtTime(0.001, now);
-    fg.gain.linearRampToValueAtTime(0.14, now + 0.032);
-    fg.gain.setValueAtTime(0.125, now + 0.11);
-    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    fund.connect(fg).connect(lp);
-    fund.start(now);
-    fund.stop(now + 0.3);
+    const vg = ctx.createGain();
+    vg.gain.setValueAtTime(0.001, now);
+    vg.gain.linearRampToValueAtTime(0.14, now + 0.014);
+    vg.gain.linearRampToValueAtTime(0.07, now + 0.055);
+    vg.gain.linearRampToValueAtTime(0.16, now + 0.072);
+    vg.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
 
-    // Subtle soft octave harmonic for human "hmm" warmth
-    const harm = ctx.createOscillator();
-    harm.type = 'sine';
-    harm.frequency.setValueAtTime(440, now);
-    harm.frequency.linearRampToValueAtTime(424, now + 0.05);
-    harm.frequency.exponentialRampToValueAtTime(296, now + 0.26);
-    const hg = ctx.createGain();
-    hg.gain.setValueAtTime(0.001, now);
-    hg.gain.linearRampToValueAtTime(0.04, now + 0.032);
-    hg.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-    harm.connect(hg).connect(lp);
-    harm.start(now);
-    harm.stop(now + 0.28);
+    voice.connect(vg).connect(formant);
+    voice.start(now);
+    voice.stop(now + 0.23);
+
+    // Subtle soft sine body underneath so it sounds warm and adorable, never buzzy
+    const body = ctx.createOscillator();
+    body.type = 'sine';
+    body.frequency.setValueAtTime(380, now);
+    body.frequency.exponentialRampToValueAtTime(490, now + 0.048);
+    body.frequency.exponentialRampToValueAtTime(255, now + 0.195);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.001, now);
+    bg.gain.linearRampToValueAtTime(0.06, now + 0.014);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    body.connect(bg).connect(this.master);
+    body.start(now);
+    body.stop(now + 0.22);
   }
 
   /** Quiet light lift release when removing the headphones. */
