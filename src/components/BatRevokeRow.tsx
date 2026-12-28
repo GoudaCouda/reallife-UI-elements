@@ -123,7 +123,7 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
       setPhase('windup');
     }, walkMs);
 
-    // SWING + CRACK!
+    // SWING + CRACK (with a slight dramatic pause right at peak coil before firing!)
     const tSwing = window.setTimeout(() => {
       setPhase('swing');
       batAudio.playCrack();
@@ -131,7 +131,7 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
       setRowBump(true);
       const tUnbump = window.setTimeout(() => setRowBump(false), 180);
       timersRef.current.push(tUnbump);
-    }, walkMs + 340);
+    }, walkMs + 430);
 
     // Casually walk back to home slot
     const tBack = window.setTimeout(() => {
@@ -143,14 +143,14 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
         );
         timersRef.current.push(tStep);
       }
-    }, walkMs + 720);
+    }, walkMs + 810);
 
     // Tuck away limbs & finish
     const tDone = window.setTimeout(() => {
       batAudio.playSettle();
       setPhase('removed');
       onRemoveRef.current?.();
-    }, walkMs + 720 + walkMs);
+    }, walkMs + 810 + walkMs);
 
     timersRef.current.push(tWind, tSwing, tBack, tDone);
   }, []);
@@ -246,13 +246,15 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
           ? `rotate(${(charge * 22).toFixed(1)}deg)`
           : 'rotate(12deg)';
 
-  // True baseball-batter hip-engagement twist: coils torso far back, then whips powerfully through
+  // Pure 3D vertical-axis twist hinged on left edge (zero 2D Z-rocking):
+  // windup: rotateY(-32deg) swings right edge TOWARD the monitor screen to coil up
+  // swing:  rotateY(+42deg) whips right back through the key
   const torsoTwist =
     phase === 'windup'
-      ? 'perspective(320px) rotateY(52deg) rotate(11deg) translateX(6px)'
+      ? 'perspective(500px) rotateY(-32deg)'
       : phase === 'swing'
-        ? 'perspective(320px) rotateY(-62deg) rotate(-12deg) translateX(-11px)'
-        : 'perspective(320px) rotateY(0deg) rotate(0deg) translateX(0px)';
+        ? 'perspective(500px) rotateY(42deg) translateX(-8px)'
+        : 'perspective(500px) rotateY(0deg)';
 
   return (
     <div
@@ -371,14 +373,14 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                   className="relative inline-flex items-center justify-center h-full overflow-visible"
                   style={{
                     transformStyle: 'preserve-3d',
-                    transformOrigin: '50% 100%',
+                    transformOrigin: 'left center',
                     transform: torsoTwist,
                     transition:
                       phase === 'windup'
-                        ? 'transform 310ms cubic-bezier(0.22, 1, 0.36, 1)'
+                        ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
                         : phase === 'swing'
                           ? 'transform 85ms cubic-bezier(0.12, 0.95, 0.22, 1)'
-                          : 'transform 200ms ease-out',
+                          : 'transform 220ms ease-out',
                     animation: isWalking ? 'batWalkBob 310ms ease-in-out infinite' : 'none',
                   }}
                 >

@@ -122,32 +122,32 @@ class BatAudioEngine {
     air.stop(now + 0.28);
   }
 
-  /** Iconic wooden baseball bat CRACK + departing whistle of the knocked-out key. */
+  /** Satisfying, sharp maple baseball bat CRACK (tight, crisp, never harsh/loud). */
   public playCrack() {
     const ctx = this.ensureContext();
     if (!ctx || !this.master || !this.noiseBuffer) return;
     const now = ctx.currentTime;
 
-    // 1. Sharp maple snap transient
+    // 1. Ultra-crisp high-mid maple crack transient
     const snap = ctx.createBufferSource();
     snap.buffer = this.noiseBuffer;
     const hp = ctx.createBiquadFilter();
     hp.type = 'bandpass';
-    hp.frequency.setValueAtTime(2200, now);
-    hp.Q.setValueAtTime(1.8, now);
+    hp.frequency.setValueAtTime(2950, now);
+    hp.Q.setValueAtTime(2.6, now);
     const sg = ctx.createGain();
     sg.gain.setValueAtTime(0.001, now);
-    sg.gain.linearRampToValueAtTime(0.42, now + 0.002);
-    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+    sg.gain.linearRampToValueAtTime(0.32, now + 0.0012);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
     snap.connect(hp).connect(sg).connect(this.master);
     snap.start(now);
-    snap.stop(now + 0.055);
+    snap.stop(now + 0.038);
 
-    // 2. Resonant hollow wooden bat body knock
+    // 2. Tight resonant wood harmonic (sweet-spot ash/maple ping without booming loudness)
     [
-      {freq: 540, end: 260, gain: 0.28, dur: 0.075},
-      {freq: 1080, end: 520, gain: 0.16, dur: 0.055},
-      {freq: 175, end: 72, gain: 0.24, dur: 0.095},
+      {freq: 760, end: 420, gain: 0.19, dur: 0.052},
+      {freq: 1520, end: 880, gain: 0.12, dur: 0.036},
+      {freq: 210, end: 110, gain: 0.14, dur: 0.062},
     ].forEach((p) => {
       const osc = ctx.createOscillator();
       osc.type = 'triangle';
@@ -155,28 +155,28 @@ class BatAudioEngine {
       osc.frequency.exponentialRampToValueAtTime(p.end, now + p.dur);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(p.gain, now + 0.0025);
-      g.gain.exponentialRampToValueAtTime(0.001, now + p.dur + 0.015);
+      g.gain.linearRampToValueAtTime(p.gain, now + 0.0018);
+      g.gain.exponentialRampToValueAtTime(0.001, now + p.dur + 0.012);
       osc.connect(g).connect(this.master!);
       osc.start(now);
-      osc.stop(now + p.dur + 0.025);
+      osc.stop(now + p.dur + 0.02);
     });
 
-    // 3. Quick rising-to-fading air whoosh as the key flies off-screen
+    // 3. Soft quick air whistle as the key spins away
     const fly = ctx.createBufferSource();
     fly.buffer = this.noiseBuffer;
     const fbp = ctx.createBiquadFilter();
     fbp.type = 'bandpass';
-    fbp.frequency.setValueAtTime(1600, now + 0.02);
-    fbp.frequency.exponentialRampToValueAtTime(620, now + 0.36);
-    fbp.Q.setValueAtTime(1.2, now + 0.02);
+    fbp.frequency.setValueAtTime(1750, now + 0.018);
+    fbp.frequency.exponentialRampToValueAtTime(720, now + 0.28);
+    fbp.Q.setValueAtTime(1.4, now + 0.018);
     const fg = ctx.createGain();
-    fg.gain.setValueAtTime(0.001, now + 0.02);
-    fg.gain.linearRampToValueAtTime(0.16, now + 0.055);
-    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    fg.gain.setValueAtTime(0.001, now + 0.018);
+    fg.gain.linearRampToValueAtTime(0.095, now + 0.042);
+    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
     fly.connect(fbp).connect(fg).connect(this.master);
-    fly.start(now + 0.02);
-    fly.stop(now + 0.4);
+    fly.start(now + 0.018);
+    fly.stop(now + 0.32);
   }
 
   /** Soft subtle click when the button returns home and tucks its bat away. */
