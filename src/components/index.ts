@@ -78,6 +78,12 @@ export {
 } from './ComboCodeInput';
 
 export {
+  BatRevokeRow,
+  type BatRevokePhase,
+  type BatRevokeRowProps,
+} from './BatRevokeRow';
+
+export {
   StructuralBridge,
   DROP_STAGES,
   type DropStageInfo,
