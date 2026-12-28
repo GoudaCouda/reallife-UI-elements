@@ -1,15 +1,14 @@
 /**
- * Restrained WebAudio Foley engine for HeadphoneMuteButton.
+ * Clean, minimal WebAudio Foley engine for HeadphoneMuteButton.
  * Zero external assets; routed through a DynamicsCompressorNode master bus:
- * - Soft subtle slide as arms reach up (no dramatic pop!)
- * - Cushioned leather ear-cup thump-seal as headphones clamp onto the button
- * - Tiny, tired synthesized breath sigh
- * - Strictly silent when muted pings arrive (only plays chime when unmuted)
+ * - Soft cushioned ear-cup tap when the headphones seat flush onto the button
+ * - Cute, dry, pitched closed-mouth "hmm" hum (NO noisy static!)
+ * - Light crisp lift click when unmuting
+ * - Strictly silent when muted pings arrive
  */
 class HeadphoneAudioEngine {
   private ctx: AudioContext | null = null;
   private master: DynamicsCompressorNode | null = null;
-  private pinkBuffer: AudioBuffer | null = null;
   private enabled = true;
 
   private ensureContext(): AudioContext | null {
@@ -34,24 +33,6 @@ class HeadphoneAudioEngine {
       this.ctx.resume().catch(() => {});
     }
 
-    if (!this.pinkBuffer && this.ctx) {
-      const sr = this.ctx.sampleRate;
-      const len = Math.floor(sr * 1.0);
-      const buf = this.ctx.createBuffer(1, len, sr);
-      const data = buf.getChannelData(0);
-      let b0 = 0;
-      let b1 = 0;
-      let b2 = 0;
-      for (let i = 0; i < len; i++) {
-        const w = Math.random() * 2 - 1;
-        b0 = 0.997 * b0 + w * 0.029;
-        b1 = 0.985 * b1 + w * 0.032;
-        b2 = 0.95 * b2 + w * 0.048;
-        data[i] = (b0 + b1 + b2 + w * 0.09) * 1.6;
-      }
-      this.pinkBuffer = buf;
-    }
-
     return this.ctx;
   }
 
@@ -63,84 +44,85 @@ class HeadphoneAudioEngine {
     this.enabled = enabled;
   }
 
-  /** Cushioned leather ear-cup thump-seal as headphones clamp down. */
+  /** Soft cushioned ear-cup seal tap as the headphones hug the button edges. */
   public playHeadphonesOn() {
     const ctx = this.ensureContext();
-    if (!ctx || !this.master || !this.pinkBuffer) return;
+    if (!ctx || !this.master) return;
     const now = ctx.currentTime;
 
     const thud = ctx.createOscillator();
     thud.type = 'sine';
-    thud.frequency.setValueAtTime(132, now);
-    thud.frequency.exponentialRampToValueAtTime(52, now + 0.11);
+    thud.frequency.setValueAtTime(150, now);
+    thud.frequency.exponentialRampToValueAtTime(64, now + 0.085);
     const tg = ctx.createGain();
     tg.gain.setValueAtTime(0.001, now);
-    tg.gain.linearRampToValueAtTime(0.28, now + 0.008);
-    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    tg.gain.linearRampToValueAtTime(0.2, now + 0.006);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     thud.connect(tg).connect(this.master);
     thud.start(now);
-    thud.stop(now + 0.16);
-
-    const cushion = ctx.createBufferSource();
-    cushion.buffer = this.pinkBuffer;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(580, now);
-    lp.frequency.exponentialRampToValueAtTime(200, now + 0.1);
-    const cg = ctx.createGain();
-    cg.gain.setValueAtTime(0.001, now);
-    cg.gain.linearRampToValueAtTime(0.14, now + 0.01);
-    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-    cushion.connect(lp).connect(cg).connect(this.master);
-    cushion.start(now);
-    cushion.stop(now + 0.13);
+    thud.stop(now + 0.11);
   }
 
-  /** Tiny, dry, annoyed breath sigh right after putting headphones on. */
+  /** Cute, pitched, irritated closed-mouth "hmm" hum (zero white-noise static). */
   public playSigh() {
     const ctx = this.ensureContext();
-    if (!ctx || !this.master || !this.pinkBuffer) return;
+    if (!ctx || !this.master) return;
     const now = ctx.currentTime;
 
-    const breath = ctx.createBufferSource();
-    breath.buffer = this.pinkBuffer;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(560, now);
+    lp.frequency.exponentialRampToValueAtTime(340, now + 0.28);
+    lp.connect(this.master);
 
-    // Gentle nasal/mouth exhale formant sweeping downward
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(980, now);
-    bp.frequency.exponentialRampToValueAtTime(580, now + 0.22);
-    bp.frequency.exponentialRampToValueAtTime(340, now + 0.44);
-    bp.Q.setValueAtTime(1.8, now);
+    // Warm pitched vocal-like hum dipping down ("hmmm")
+    const fund = ctx.createOscillator();
+    fund.type = 'triangle';
+    fund.frequency.setValueAtTime(220, now);
+    fund.frequency.linearRampToValueAtTime(212, now + 0.05);
+    fund.frequency.exponentialRampToValueAtTime(148, now + 0.26);
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.13, now + 0.065);
-    g.gain.setValueAtTime(0.11, now + 0.16);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+    const fg = ctx.createGain();
+    fg.gain.setValueAtTime(0.001, now);
+    fg.gain.linearRampToValueAtTime(0.14, now + 0.032);
+    fg.gain.setValueAtTime(0.125, now + 0.11);
+    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    fund.connect(fg).connect(lp);
+    fund.start(now);
+    fund.stop(now + 0.3);
 
-    breath.connect(bp).connect(g).connect(this.master);
-    breath.start(now);
-    breath.stop(now + 0.5);
+    // Subtle soft octave harmonic for human "hmm" warmth
+    const harm = ctx.createOscillator();
+    harm.type = 'sine';
+    harm.frequency.setValueAtTime(440, now);
+    harm.frequency.linearRampToValueAtTime(424, now + 0.05);
+    harm.frequency.exponentialRampToValueAtTime(296, now + 0.26);
+    const hg = ctx.createGain();
+    hg.gain.setValueAtTime(0.001, now);
+    hg.gain.linearRampToValueAtTime(0.04, now + 0.032);
+    hg.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    harm.connect(hg).connect(lp);
+    harm.start(now);
+    harm.stop(now + 0.28);
   }
 
   /** Quiet light lift release when removing the headphones. */
   public playHeadphonesOff() {
     const ctx = this.ensureContext();
-    if (!ctx || !this.master || !this.pinkBuffer) return;
+    if (!ctx || !this.master) return;
     const now = ctx.currentTime;
 
     const lift = ctx.createOscillator();
     lift.type = 'sine';
-    lift.frequency.setValueAtTime(140, now);
-    lift.frequency.exponentialRampToValueAtTime(255, now + 0.06);
+    lift.frequency.setValueAtTime(175, now);
+    lift.frequency.exponentialRampToValueAtTime(290, now + 0.055);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.12, now + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    g.gain.linearRampToValueAtTime(0.1, now + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     lift.connect(g).connect(this.master);
     lift.start(now);
-    lift.stop(now + 0.09);
+    lift.stop(now + 0.08);
   }
 
   /** Crisp bell notification chime — ONLY called when unmuted. */
