@@ -246,13 +246,13 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
           ? `rotate(${(charge * 22).toFixed(1)}deg)`
           : 'rotate(12deg)';
 
-  // Waist-twist batter torso (3D rotateY around vertical waist axis while legs stay planted)
+  // True baseball-batter hip-engagement twist: coils torso far back, then whips powerfully through
   const torsoTwist =
     phase === 'windup'
-      ? 'perspective(360px) rotateY(32deg) rotate(9deg) translateX(4px)'
+      ? 'perspective(320px) rotateY(52deg) rotate(11deg) translateX(6px)'
       : phase === 'swing'
-        ? 'perspective(360px) rotateY(-46deg) rotate(-13deg) translateX(-9px)'
-        : 'perspective(360px) rotateY(0deg) rotate(0deg) translateX(0px)';
+        ? 'perspective(320px) rotateY(-62deg) rotate(-12deg) translateX(-11px)'
+        : 'perspective(320px) rotateY(0deg) rotate(0deg) translateX(0px)';
 
   return (
     <div
@@ -289,7 +289,7 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
           </div>
 
           <div className="relative mt-1.5 h-[28px] overflow-visible">
-            {/* Calm revoked status fading in after the key flies off-screen */}
+            {/* Deadpan revoked status fading in after the key flies off-screen */}
             <div
               className={`absolute inset-0 flex items-center text-[12px] font-mono tracking-[0.01em] transition-opacity duration-500 select-none ${
                 isRemoved ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -297,7 +297,7 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
               style={{color: 'var(--ink-subtle, #8c8e96)'}}
               aria-hidden={!isRemoved}
             >
-              Key knocked out of orbit
+              Deleted
             </div>
 
             {/* Key slip that gets whacked spinning off the top-left of the screen */}
@@ -375,10 +375,10 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                     transform: torsoTwist,
                     transition:
                       phase === 'windup'
-                        ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+                        ? 'transform 310ms cubic-bezier(0.22, 1, 0.36, 1)'
                         : phase === 'swing'
-                          ? 'transform 95ms cubic-bezier(0.15, 0.9, 0.25, 1)'
-                          : 'transform 180ms ease-out',
+                          ? 'transform 85ms cubic-bezier(0.12, 0.95, 0.22, 1)'
+                          : 'transform 200ms ease-out',
                     animation: isWalking ? 'batWalkBob 310ms ease-in-out infinite' : 'none',
                   }}
                 >
