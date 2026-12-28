@@ -89,6 +89,12 @@ export {
 } from './HeadphoneMuteButton';
 
 export {
+  DominoDeleteAll,
+  type DominoDeleteAllProps,
+  type DominoKeyItem,
+} from './DominoDeleteAll';
+
+export {
   StructuralBridge,
   DROP_STAGES,
   type DropStageInfo,

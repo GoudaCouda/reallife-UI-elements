@@ -1,0 +1,605 @@
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {batAudio} from '../lib/batAudio';
+
+export interface DominoKeyItem {
+  id: string;
+  label: string;
+  maskedKey: string;
+  meta?: string;
+}
+
+export interface DominoDeleteAllProps {
+  /** Stack of API keys to knock down like dominoes. */
+  items: DominoKeyItem[];
+  /** Label on the header button. Defaults to "Delete all". */
+  buttonLabel?: string;
+  /** Called once all keys have been smashed and deleted. */
+  onDeleteAll?: () => void;
+  /** Optional callback to restore demo keys. */
+  onRestore?: () => void;
+  /** Toggle synthesized WebAudio Foley. */
+  soundEnabled?: boolean;
+  className?: string;
+}
+
+type DominoPhase =
+  | 'idle'
+  | 'sprout'
+  | 'walkToTop'
+  | 'readyToHold'
+  | 'charging'
+  | 'smash'
+  | 'done';
+
+const HOLD_MS = 780;
+
+/**
+ * Domino Smash "Delete all" Living Button.
+ * 1. Click once: sprouts arms (+ wooden bat) and legs, walks over to stand ON TOP of the first key.
+ * 2. Shows a subtle breathing "Hold" cue right on the perched button.
+ * 3. Hold: deeply bends knees into a coiled crouch and raises the bat straight overhead.
+ * 4. Full charge: slams the bat DOWN — smashing the top key straight down into every key below it
+ *    in a rapid domino cascade, then hops back and settles cleanly as "All keys deleted".
+ */
+export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
+  items,
+  buttonLabel = 'Delete all',
+  onDeleteAll,
+  onRestore,
+  soundEnabled = true,
+  className = '',
+}) => {
+  const [phase, setPhase] = useState<DominoPhase>('idle');
+  const [charge, setCharge] = useState(0); // 0..1 hold crouch progress
+  const [dropCount, setDropCount] = useState(0); // how many keys have been knocked down
+  const [cardBump, setCardBump] = useState(false);
+  const [perchOffset, setPerchOffset] = useState<{dx: number; dy: number}>({dx: -240, dy: 72});
+
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const btnSlotRef = useRef<HTMLDivElement | null>(null);
+  const firstRowRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const timersRef = useRef<number[]>([]);
+  const onDeleteAllRef = useRef(onDeleteAll);
+  onDeleteAllRef.current = onDeleteAll;
+
+  const clearAll = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    batAudio.setEnabled(soundEnabled);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    return () => clearAll();
+  }, [clearAll]);
+
+  const handleFirstClick = () => {
+    if (phase !== 'idle') return;
+    batAudio.unlock();
+    clearAll();
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      batAudio.playCrack();
+      setDropCount(items.length);
+      setPhase('done');
+      onDeleteAllRef.current?.();
+      return;
+    }
+
+    // Measure exact vector from header button slot to the center-top of the first key row
+    const slotRect = btnSlotRef.current?.getBoundingClientRect();
+    const rowRect = firstRowRef.current?.getBoundingClientRect();
+    if (slotRect && rowRect) {
+      setPerchOffset({
+        dx: Math.round(rowRect.left + rowRect.width * 0.5 - (slotRect.left + slotRect.width * 0.5)),
+        dy: Math.round(rowRect.top - slotRect.bottom + 8),
+      });
+    }
+
+    setPhase('sprout');
+    batAudio.playSprout('arms');
+
+    const tLeg = window.setTimeout(() => batAudio.playSprout('legs'), 180);
+    const tWalk = window.setTimeout(() => {
+      setPhase('walkToTop');
+      [0, 160, 320].forEach((ms, i) => {
+        const ts = window.setTimeout(() => batAudio.playStep(i), ms);
+        timersRef.current.push(ts);
+      });
+    }, 340);
+    const tReady = window.setTimeout(() => {
+      setPhase('readyToHold');
+    }, 840);
+
+    timersRef.current.push(tLeg, tWalk, tReady);
+  };
+
+  const triggerOverheadSmash = useCallback(() => {
+    setCharge(0);
+    setPhase('smash');
+    batAudio.playCrack();
+    setCardBump(true);
+    const tUnbump = window.setTimeout(() => setCardBump(false), 180);
+    timersRef.current.push(tUnbump);
+
+    // Domino cascade: top key slams down into each subsequent row
+    items.forEach((_, idx) => {
+      const td = window.setTimeout(() => {
+        setDropCount(idx + 1);
+        if (idx > 0) {
+          batAudio.playStep(idx);
+        }
+      }, 85 + idx * 125);
+      timersRef.current.push(td);
+    });
+
+    const totalCascadeMs = 140 + items.length * 125;
+    const tDone = window.setTimeout(() => {
+      batAudio.playSettle();
+      setPhase('done');
+      onDeleteAllRef.current?.();
+    }, totalCascadeMs + 420);
+
+    timersRef.current.push(tDone);
+  }, [items]);
+
+  const handleHoldStart = () => {
+    if (phase !== 'readyToHold') return;
+    batAudio.unlock();
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+
+    setCharge(0);
+    setPhase('charging');
+    batAudio.playWindup();
+
+    const startTime = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - startTime) / HOLD_MS);
+      setCharge(p);
+      if (p < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        rafRef.current = null;
+        triggerOverheadSmash();
+      }
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  const handleHoldCancel = () => {
+    if (phase !== 'charging') return;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    setCharge(0);
+    setPhase('readyToHold');
+  };
+
+  const handleCancelPerched = () => {
+    if (phase !== 'readyToHold') return;
+    clearAll();
+    setCharge(0);
+    setPhase('idle');
+  };
+
+  const handleReset = () => {
+    clearAll();
+    setCharge(0);
+    setDropCount(0);
+    setCardBump(false);
+    setPhase('idle');
+    onRestore?.();
+  };
+
+  const showLimbs =
+    phase === 'sprout' ||
+    phase === 'walkToTop' ||
+    phase === 'readyToHold' ||
+    phase === 'charging' ||
+    phase === 'smash';
+  const isPerched = phase === 'walkToTop' || phase === 'readyToHold' || phase === 'charging' || phase === 'smash';
+  const isHolding = phase === 'charging';
+
+  // Deep knee-bend crouch while charging, explosive vertical slam on smash
+  const crouchPx = isHolding ? charge * 9 : phase === 'smash' ? 4 : 0;
+  const kneeAngle = isHolding ? charge * 36 : phase === 'smash' ? 18 : 0;
+  const batAngle = isHolding
+    ? 22 + charge * 92 // raises straight overhead as you hold
+    : phase === 'smash'
+      ? -64 // slams violently straight down into the top key
+      : 16;
+
+  return (
+    <div
+      ref={cardRef}
+      className={`studio-card power-early rounded-[14px] overflow-visible ${className}`}
+      style={{
+        backgroundColor: 'var(--card-bg, #ffffff)',
+        border: '1px solid var(--card-border, rgba(17, 17, 19, 0.08))',
+        boxShadow: 'var(--card-shadow, 0 1px 2px rgba(17,17,19,0.04), 0 12px 32px -12px rgba(17,17,19,0.07))',
+        transform: cardBump ? 'translateY(3.5px)' : 'translateY(0px)',
+        transition: 'transform 160ms cubic-bezier(0.22, 1.4, 0.36, 1)',
+      }}
+    >
+      {/* Header */}
+      <header
+        className="relative z-20 flex items-center justify-between gap-4 px-5 sm:px-7 h-[58px] overflow-visible"
+        style={{borderBottom: '1px solid var(--row-border, rgba(17, 17, 19, 0.07))'}}
+      >
+        <div
+          className="inline-flex items-center gap-2 font-semibold text-[15px] tracking-[-0.02em]"
+          style={{color: 'var(--ink, #111113)'}}
+        >
+          <span
+            aria-hidden="true"
+            className="w-[18px] h-[18px] rounded-[5px] inline-flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--primary-btn-bg, #111113)',
+              color: 'var(--primary-btn-ink, #ffffff)',
+            }}
+          >
+            <svg viewBox="0 0 12 12" className="w-[10px] h-[10px]" fill="none">
+              <circle cx="4.3" cy="6" r="2.1" stroke="currentColor" strokeWidth="1.3" />
+              <path d="M6.4 6H10M8.6 6v1.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+            </svg>
+          </span>
+          <span>API Keys</span>
+        </div>
+
+        {/* Header button slot */}
+        <div ref={btnSlotRef} className="relative overflow-visible min-w-[82px] h-[30px] flex justify-end">
+          {phase === 'done' ? (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="focus-ring text-[12px] font-medium cursor-pointer transition-opacity opacity-70 hover:opacity-100"
+              style={{color: 'var(--ink-muted, #666870)'}}
+            >
+              Restore keys
+            </button>
+          ) : (
+            <div className="relative overflow-visible">
+              {/* Quiet cancel link when perched if user changes their mind */}
+              {phase === 'readyToHold' && (
+                <button
+                  type="button"
+                  onClick={handleCancelPerched}
+                  className="focus-ring absolute right-0 top-0 h-[30px] px-2 text-[12px] font-medium cursor-pointer opacity-60 hover:opacity-100 transition-opacity"
+                  style={{color: 'var(--ink-subtle, #8c8e96)'}}
+                >
+                  Cancel
+                </button>
+              )}
+
+              {/* The Living Button character that walks from the header to stand ON TOP of row 1 */}
+              <div
+                className="relative z-30 overflow-visible"
+                style={{
+                  transform: isPerched
+                    ? `translate(${perchOffset.dx}px, ${perchOffset.dy}px)`
+                    : 'translate(0px, 0px)',
+                  transition:
+                    phase === 'walkToTop'
+                      ? 'transform 480ms cubic-bezier(0.32, 0, 0.25, 1)'
+                      : 'transform 220ms ease-out',
+                }}
+              >
+                <div
+                  className="relative overflow-visible"
+                  style={{
+                    transform: `translateY(${crouchPx.toFixed(1)}px)`,
+                    transition: isHolding
+                      ? 'none'
+                      : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
+                    animation: phase === 'walkToTop' ? 'dominoWalkHop 240ms ease-in-out infinite' : 'none',
+                  }}
+                >
+                  {/* Subtle pulsing ring cue while perched & waiting for Hold */}
+                  {phase === 'readyToHold' && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-[4px] rounded-[10px]"
+                      style={{
+                        border: '1.5px solid rgba(224, 60, 20, 0.55)',
+                        animation: 'dominoHoldPulse 1200ms ease-in-out infinite',
+                      }}
+                    />
+                  )}
+
+                  {/* Left arm + wooden bat raising straight overhead while holding */}
+                  {showLimbs && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 42 42"
+                      className="pointer-events-none absolute -left-[22px] -top-[8px] w-[30px] h-[34px] overflow-visible z-30"
+                      style={{
+                        transformOrigin: '30px 20px',
+                        transform: `rotate(${batAngle.toFixed(1)}deg)`,
+                        transition: isHolding
+                          ? 'none'
+                          : phase === 'smash'
+                            ? 'transform 80ms cubic-bezier(0.15, 0.95, 0.25, 1)'
+                            : 'transform 200ms ease-out',
+                      }}
+                    >
+                      <path
+                        d="M32 20 L21 19"
+                        stroke="var(--ink, #111113)"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M21 21 L14 3"
+                        stroke="#c89b62"
+                        strokeWidth="4.6"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M20.5 19.5 L15 4.8"
+                        stroke="#dfbe8f"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        opacity="0.7"
+                      />
+                      <path
+                        d="M22.2 24 L20.2 19"
+                        stroke="#1e2026"
+                        strokeWidth="3.2"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="20.6" cy="19.5" r="2.1" fill="var(--ink, #111113)" />
+                    </svg>
+                  )}
+
+                  {/* Right arm */}
+                  {showLimbs && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="pointer-events-none absolute -right-[14px] top-[9px] w-[18px] h-[18px] overflow-visible"
+                      style={{color: 'var(--ink, #111113)'}}
+                    >
+                      <path
+                        d="M3 6 L11 10 L14 14.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle cx="14.2" cy="15" r="1.7" fill="currentColor" />
+                    </svg>
+                  )}
+
+                  {/* Articulated bending knees keeping feet planted on top of row 1 while crouching */}
+                  {showLimbs && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 48 22"
+                      className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-[14px] w-[48px] h-[18px] overflow-visible"
+                      style={{
+                        color: 'var(--ink, #111113)',
+                        transform: `translate(-50%, ${(-crouchPx * 0.45).toFixed(1)}px)`,
+                      }}
+                    >
+                      {/* Left leg with knee bend */}
+                      <path
+                        d={`M16 0 L${(16 - kneeAngle * 0.16).toFixed(1)} ${(6.5 - crouchPx * 0.18).toFixed(1)} L16 ${(13 - crouchPx * 0.35).toFixed(1)}`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <line
+                        x1="12"
+                        y1={13.6 - crouchPx * 0.35}
+                        x2="17"
+                        y2={13.6 - crouchPx * 0.35}
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                      {/* Right leg with knee bend */}
+                      <path
+                        d={`M32 0 L${(32 + kneeAngle * 0.16).toFixed(1)} ${(6.5 - crouchPx * 0.18).toFixed(1)} L32 ${(13 - crouchPx * 0.35).toFixed(1)}`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <line
+                        x1="28"
+                        y1={13.6 - crouchPx * 0.35}
+                        x2="33"
+                        y2={13.6 - crouchPx * 0.35}
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  )}
+
+                  {/* Interactive button face */}
+                  <button
+                    type="button"
+                    onClick={phase === 'idle' ? handleFirstClick : undefined}
+                    onPointerDown={phase === 'readyToHold' ? handleHoldStart : undefined}
+                    onPointerUp={handleHoldCancel}
+                    onPointerLeave={handleHoldCancel}
+                    onPointerCancel={handleHoldCancel}
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+                        if (phase === 'idle') {
+                          e.preventDefault();
+                          handleFirstClick();
+                        } else if (phase === 'readyToHold') {
+                          e.preventDefault();
+                          handleHoldStart();
+                        }
+                      }
+                    }}
+                    onKeyUp={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') handleHoldCancel();
+                    }}
+                    disabled={phase === 'sprout' || phase === 'walkToTop' || phase === 'smash'}
+                    className="focus-ring relative overflow-hidden inline-flex items-center justify-center px-3 h-[30px] rounded-[7px] text-[12.5px] font-medium cursor-pointer select-none touch-none whitespace-nowrap disabled:cursor-default"
+                    style={{
+                      backgroundColor: 'var(--card-bg, #ffffff)',
+                      border: `1px solid ${
+                        isPerched || isHolding || phase === 'sprout'
+                          ? 'rgba(224,60,20,0.55)'
+                          : 'var(--card-border, rgba(17, 17, 19, 0.08))'
+                      }`,
+                      color:
+                        isPerched || isHolding || phase === 'sprout'
+                          ? '#e03c14'
+                          : 'var(--ink-muted, #666870)',
+                    }}
+                  >
+                    {isHolding && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background: 'rgba(224, 60, 20, 0.16)',
+                          transform: `scaleX(${charge.toFixed(3)})`,
+                          transformOrigin: 'left center',
+                        }}
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {phase === 'readyToHold' || isHolding ? 'Hold to smash' : buttonLabel}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Key Stack Body */}
+      <div className="p-5 sm:p-7 overflow-visible">
+        <div className="mb-5">
+          <h1
+            className="text-[20px] font-semibold tracking-[-0.025em]"
+            style={{color: 'var(--ink, #111113)'}}
+          >
+            Active keys
+          </h1>
+          <p className="mt-1 text-[13.5px]" style={{color: 'var(--ink-muted, #666870)'}}>
+            {phase === 'done'
+              ? 'All keys knocked down and cleared.'
+              : 'Click Delete all, then hold to slam the top key through the rest.'}
+          </p>
+        </div>
+
+        <div className="relative min-h-[210px] overflow-visible">
+          {phase === 'done' && (
+            <div
+              className="absolute inset-0 flex items-center justify-center rounded-[10px] text-[13px] font-mono select-none"
+              style={{
+                border: '1px dashed var(--row-border, rgba(17, 17, 19, 0.1))',
+                color: 'var(--ink-subtle, #8c8e96)',
+                animation: 'dominoFadeIn 260ms ease-out forwards',
+              }}
+            >
+              All keys deleted
+            </div>
+          )}
+
+          <div className="space-y-3 overflow-visible">
+            {items.map((item, idx) => {
+              const fallen = idx < dropCount;
+              return (
+                <div
+                  key={item.id}
+                  ref={idx === 0 ? firstRowRef : undefined}
+                  className="rounded-[10px] px-4 py-3.5"
+                  style={{
+                    backgroundColor: 'var(--row-bg, #f8f8fa)',
+                    border: '1px solid var(--row-border, rgba(17, 17, 19, 0.07))',
+                    transformOrigin: idx % 2 === 0 ? 'left center' : 'right center',
+                    animation: fallen
+                      ? `dominoDrop${idx % 2 === 0 ? 'L' : 'R'} 420ms cubic-bezier(0.32, 0, 0.65, 0.25) forwards`
+                      : 'none',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="text-[13.5px] font-semibold tracking-[-0.015em]"
+                          style={{color: 'var(--ink, #111113)'}}
+                        >
+                          {item.label}
+                        </span>
+                        {item.meta && (
+                          <span
+                            className="text-[11.5px] truncate"
+                            style={{color: 'var(--ink-subtle, #8c8e96)'}}
+                          >
+                            {item.meta}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className="mt-1.5 inline-flex items-center h-[26px] px-2.5 rounded-[6px] font-mono text-[12px] tracking-[0.02em] select-none"
+                        style={{
+                          backgroundColor: 'var(--card-bg, #ffffff)',
+                          border: '1px solid var(--card-border, rgba(17, 17, 19, 0.08))',
+                          color: 'var(--ink, #111113)',
+                        }}
+                      >
+                        {item.maskedKey}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes dominoWalkHop {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
+        }
+        @keyframes dominoHoldPulse {
+          0%, 100% { opacity: 0.35; transform: scale(1); }
+          50% { opacity: 0.9; transform: scale(1.05); }
+        }
+        @keyframes dominoDropL {
+          0% { opacity: 1; transform: translateY(0px) rotate(0deg); }
+          30% { opacity: 1; transform: translateY(16px) rotate(4deg); }
+          100% { opacity: 0; transform: translateY(115px) rotate(14deg); }
+        }
+        @keyframes dominoDropR {
+          0% { opacity: 1; transform: translateY(0px) rotate(0deg); }
+          30% { opacity: 1; transform: translateY(16px) rotate(-4deg); }
+          100% { opacity: 0; transform: translateY(115px) rotate(-14deg); }
+        }
+        @keyframes dominoFadeIn {
+          0% { opacity: 0; }
+          100% { opacity: 1; }
+        }
+      `}</style>
+    </div>
+  );
+};

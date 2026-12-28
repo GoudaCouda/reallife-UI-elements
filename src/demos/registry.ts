@@ -1,6 +1,7 @@
 export type DemoTab =
   | 'login'
   | 'bat'
+  | 'domino'
   | 'headphones'
   | '2fa'
   | 'password'
@@ -59,6 +60,14 @@ export const DEMO_REGISTRY: DemoMeta[] = [
     category: 'living',
     cue: 'Walks over & bats key away',
     hint: 'Hold Revoke to send the button over with a bat and knock the key out.',
+    wide: true,
+  },
+  {
+    id: 'domino',
+    label: 'Delete All (Domino)',
+    category: 'living',
+    cue: 'Smashes top key through all',
+    hint: 'Click Delete all, then hold to bend knees and smash down through every key.',
     wide: true,
   },
   {
