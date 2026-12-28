@@ -55,6 +55,8 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
   const [charge, setCharge] = useState(0); // 0..1 hold crouch progress
   const [dropCount, setDropCount] = useState(0); // how many keys have been knocked down
   const [walkStep, setWalkStep] = useState<'origin' | 'walkedX' | 'landed'>('origin');
+  const [showArmsFlag, setShowArmsFlag] = useState(false);
+  const [showLegsFlag, setShowLegsFlag] = useState(false);
   const [cardBump, setCardBump] = useState(false);
   const [perchOffset, setPerchOffset] = useState<{dx: number; dy: number}>({dx: -240, dy: 72});
 
@@ -86,7 +88,9 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
 
   const handleFirstClick = () => {
     if (phase !== 'idle') return;
+    // Unlock BOTH AudioContexts synchronously inside the user gesture!
     batAudio.unlock();
+    strutAudio.unlock();
     clearAll();
 
     const prefersReduced =
@@ -101,38 +105,42 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       return;
     }
 
-    // Measure exact vector from header button slot so the button's FEET rest flush on top of the first key slip
+    // Measure exact vector so the button's FEET rest flush on top of the first key slip
     const slotRect = btnSlotRef.current?.getBoundingClientRect();
     const keyRect = firstKeySlipRef.current?.getBoundingClientRect();
     if (slotRect && keyRect) {
       setPerchOffset({
         dx: Math.round(keyRect.left + keyRect.width * 0.5 - (slotRect.left + slotRect.width * 0.5)),
-        dy: Math.round(keyRect.top - slotRect.bottom - 14),
+        dy: Math.round(keyRect.top - slotRect.bottom - 10),
       });
     }
 
+    // Staggered sprout matching StrutLoginButton's crisp bubble pops!
     setPhase('sprout');
     setWalkStep('origin');
-    batAudio.playSprout('arms');
+    setShowArmsFlag(true);
+    setShowLegsFlag(false);
+    strutAudio.playSprout('arms');
 
-    const tLeg = window.setTimeout(() => batAudio.playSprout('legs'), 180);
+    const tLeg = window.setTimeout(() => {
+      setShowLegsFlag(true);
+      strutAudio.playSprout('legs');
+    }, 220);
 
-    // Single smooth diagonal walk tilted along the exact slope from button -> key slip
-    // Locked to StrutLoginButton's exact 380ms cycle (190ms half-cycle footsteps!)
+    // Clean, balanced walk over to the key slip with 1 bounce per footstep (190ms)
     const walkDurationMs = 950;
     const tWalkX = window.setTimeout(() => {
-      strutAudio.unlock();
       setPhase('walkX');
       requestAnimationFrame(() => setWalkStep('landed'));
       for (let i = 0; i < 5; i++) {
         const ts = window.setTimeout(() => strutAudio.playStep(i), i * 190);
         timersRef.current.push(ts);
       }
-    }, 340);
+    }, 460);
 
     const tReady = window.setTimeout(() => {
       setPhase('readyToHold');
-    }, 340 + walkDurationMs + 40);
+    }, 460 + walkDurationMs + 40);
 
     timersRef.current.push(tLeg, tWalkX, tReady);
   };
@@ -207,6 +215,8 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     clearAll();
     setCharge(0);
     setWalkStep('origin');
+    setShowArmsFlag(false);
+    setShowLegsFlag(false);
     setPhase('idle');
   };
 
@@ -215,28 +225,33 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     setCharge(0);
     setDropCount(0);
     setWalkStep('origin');
+    setShowArmsFlag(false);
+    setShowLegsFlag(false);
     setCardBump(false);
     setPhase('idle');
     onRestore?.();
   };
 
-  const showLimbs =
-    phase === 'sprout' ||
+  const showArms =
+    showArmsFlag ||
     phase === 'walkX' ||
     phase === 'hopDown' ||
     phase === 'readyToHold' ||
     phase === 'charging' ||
     phase === 'smash';
-  const isPerched =
+  const showLegs =
+    showLegsFlag ||
+    phase === 'walkX' ||
     phase === 'hopDown' ||
     phase === 'readyToHold' ||
     phase === 'charging' ||
     phase === 'smash';
   const isHolding = phase === 'charging';
-  // Actual slope angle from button down-left to the target key slip (negative deg tilts left side down)
-  const rawSlopeDeg = -Math.atan2(perchOffset.dy, Math.abs(perchOffset.dx) || 1) * (180 / Math.PI);
-  const strideTiltDeg =
-    phase === 'walkX' ? Math.max(-18, Math.min(18, rawSlopeDeg)) : 0;
+  const isPerched =
+    phase === 'hopDown' ||
+    phase === 'readyToHold' ||
+    phase === 'charging' ||
+    phase === 'smash';
 
   const posX = walkStep === 'origin' ? 0 : perchOffset.dx;
   const posY = walkStep === 'landed' ? perchOffset.dy : 0;
@@ -308,35 +323,42 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                 </button>
               )}
 
-              {/* The Living Button character that walks from the header to stand ON TOP of row 1 */}
+              {/* The Living Button character walking cleanly from header to perch on row 1 */}
               <div
                 className="relative z-30 overflow-visible"
                 style={{
                   transform: `translate(${posX}px, ${posY}px)`,
                   transition:
                     phase === 'walkX'
-                      ? 'transform 950ms linear'
+                      ? 'transform 950ms cubic-bezier(0.32, 0.02, 0.25, 1)'
                       : 'transform 220ms ease-out',
                 }}
               >
+                {/* Vertical bounce kept purely vertical (190ms = 1 bounce per footstep!) */}
                 <div
                   className="relative overflow-visible"
                   style={{
-                    transform: isHolding
-                      ? `translateY(${crouchPx.toFixed(1)}px)`
-                      : `rotate(${strideTiltDeg.toFixed(1)}deg)`,
+                    transform: isHolding ? `translateY(${crouchPx.toFixed(1)}px)` : undefined,
+                    transformOrigin: '50% 80%',
                     transition: isHolding
                       ? 'none'
-                      : 'transform 200ms ease-out',
+                      : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
+                    animation:
+                      phase === 'walkX'
+                        ? 'dominoStepBob 190ms ease-in-out infinite'
+                        : phase === 'smash'
+                          ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                          : 'none',
                   }}
                 >
+                  {/* Subtle confident Strut-like torso sway (small ±2.4°, NOT -16.7° limp!) */}
                   <div
                     className="relative overflow-visible"
                     style={{
-                      animation: phase === 'walkX'
-                        ? 'dominoStrutBob 380ms ease-in-out infinite'
-                        : phase === 'smash'
-                          ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                      transformOrigin: '50% 80%',
+                      animation:
+                        phase === 'walkX'
+                          ? 'dominoStrutSway 380ms ease-in-out infinite'
                           : 'none',
                     }}
                   >
@@ -413,8 +435,8 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     </svg>
                   )}
 
-                  {/* Normal walking / ready side arms with bat */}
-                  {showLimbs && !twoHandMode && (
+                  {/* Normal walking / ready side arms with bat (left arm swings subtly too!) */}
+                  {showArms && !twoHandMode && (
                     <>
                       <svg
                         aria-hidden="true"
@@ -422,7 +444,10 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                         className="pointer-events-none absolute -left-[22px] -top-[8px] w-[30px] h-[34px] overflow-visible z-30"
                         style={{
                           transformOrigin: '30px 20px',
-                          transform: 'rotate(16deg)',
+                          animation:
+                            phase === 'walkX'
+                              ? 'dominoBatArmSwing 380ms ease-in-out infinite'
+                              : 'dominoLimbPop 200ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards',
                         }}
                       >
                         <path
@@ -479,30 +504,34 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     </>
                   )}
 
-                  {/* Centered symmetrical legs (run smoothly while walking, bend on hold, splay outward on slam) */}
-                  {showLimbs && (
+                  {/* Centered symmetrical legs (1:1 aspect ratio, both shoes pointing LEFT toward target!) */}
+                  {showLegs && (
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 48 22"
-                      className="pointer-events-none absolute left-1/2 -bottom-[14px] w-[48px] h-[18px] overflow-visible"
+                      className="pointer-events-none absolute left-1/2 -bottom-[16px] w-[48px] h-[22px] overflow-visible"
                       style={{
                         color: 'var(--ink, #111113)',
                         transform: `translate(-50%, ${(-crouchPx * 0.45).toFixed(1)}px)`,
                       }}
                     >
-                      {/* Left leg (clean straight StrutLoginButton stride while walking, bent knee on hold) */}
+                      {/* Left leg */}
                       <g
                         style={{
                           transformOrigin: '18px 0px',
-                          transform: phase === 'smash' ? 'rotate(24deg)' : 'rotate(0deg)',
+                          transform: phase === 'smash' ? 'rotate(24deg)' : undefined,
                           transition:
-                            phase === 'smash'
-                              ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
-                              : 'transform 160ms ease-out',
+                            phase === 'walkX'
+                              ? 'none'
+                              : phase === 'smash'
+                                ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
+                                : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkX'
                               ? 'dominoRunL 380ms ease-in-out infinite'
-                              : 'none',
+                              : phase === 'sprout'
+                                ? 'dominoLimbPop 200ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards'
+                                : 'none',
                         }}
                       >
                         {phase === 'walkX' ? (
@@ -518,16 +547,17 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             d={`M18 0 L${(18 - kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L18 ${(13 - crouchPx * 0.35).toFixed(1)}`}
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="2.6"
+                            strokeWidth="2.8"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
                         )}
+                        {/* Shoe pointing LEFT (walk direction) */}
                         <line
-                          x1="13"
-                          y1={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
-                          x2="19.5"
-                          y2={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
+                          x1="12.5"
+                          y1={13.8 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
+                          x2="19"
+                          y2={13.8 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
                           stroke="currentColor"
                           strokeWidth="3.2"
                           strokeLinecap="round"
@@ -537,15 +567,19 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                       <g
                         style={{
                           transformOrigin: '30px 0px',
-                          transform: phase === 'smash' ? 'rotate(-24deg)' : 'rotate(0deg)',
+                          transform: phase === 'smash' ? 'rotate(-24deg)' : undefined,
                           transition:
-                            phase === 'smash'
-                              ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
-                              : 'transform 160ms ease-out',
+                            phase === 'walkX'
+                              ? 'none'
+                              : phase === 'smash'
+                                ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
+                                : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkX'
                               ? 'dominoRunR 380ms ease-in-out infinite'
-                              : 'none',
+                              : phase === 'sprout'
+                                ? 'dominoLimbPop 200ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards'
+                                : 'none',
                         }}
                       >
                         {phase === 'walkX' ? (
@@ -561,16 +595,17 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             d={`M30 0 L${(30 + kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L30 ${(13 - crouchPx * 0.35).toFixed(1)}`}
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="2.6"
+                            strokeWidth="2.8"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
                         )}
+                        {/* Shoe pointing LEFT (matching walk direction!) */}
                         <line
-                          x1="28.5"
-                          y1={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
-                          x2="35"
-                          y2={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
+                          x1="24.5"
+                          y1={13.8 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
+                          x2="31"
+                          y2={13.8 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
                           stroke="currentColor"
                           strokeWidth="3.2"
                           strokeLinecap="round"
@@ -725,6 +760,22 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       </div>
 
       <style>{`
+        @keyframes dominoLimbPop {
+          0% { opacity: 0; transform: scale(0.35); }
+          100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes dominoStepBob {
+          0%, 100% { transform: translateY(-2px); }
+          50% { transform: translateY(-6px); }
+        }
+        @keyframes dominoStrutSway {
+          0%, 100% { transform: rotate(2.4deg); }
+          50% { transform: rotate(-1.6deg); }
+        }
+        @keyframes dominoBatArmSwing {
+          0%, 100% { transform: rotate(24deg); }
+          50% { transform: rotate(6deg); }
+        }
         @keyframes dominoRunL {
           0%, 100% { transform: rotate(-28deg); }
           50% { transform: rotate(28deg); }
@@ -736,10 +787,6 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
         @keyframes dominoArmSwing {
           0%, 100% { transform: rotate(-28deg); }
           50% { transform: rotate(28deg); }
-        }
-        @keyframes dominoStrutBob {
-          0%, 100% { transform: translateY(-2px); }
-          50% { transform: translateY(-6px); }
         }
         @keyframes dominoJumpSlam {
           0% { transform: translateY(9px); }
