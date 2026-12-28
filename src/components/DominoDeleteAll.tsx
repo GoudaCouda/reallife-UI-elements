@@ -97,13 +97,13 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       return;
     }
 
-    // Measure exact vector from header button slot to the top-center of the FIRST ACTUAL KEY SLIP box
+    // Measure exact vector from header button slot so the button's FEET rest flush on top of the first key slip
     const slotRect = btnSlotRef.current?.getBoundingClientRect();
     const keyRect = firstKeySlipRef.current?.getBoundingClientRect();
     if (slotRect && keyRect) {
       setPerchOffset({
         dx: Math.round(keyRect.left + keyRect.width * 0.5 - (slotRect.left + slotRect.width * 0.5)),
-        dy: Math.round(keyRect.top - slotRect.bottom - 10),
+        dy: Math.round(keyRect.top - slotRect.bottom - 14),
       });
     }
 
@@ -322,16 +322,16 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     />
                   )}
 
-                  {/* Two-handed overhead bat gripped by BOTH hands directly above head while holding / jumping */}
+                  {/* Two-handed overhead bat centered symmetrically straight above the head */}
                   {twoHandMode && (
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 40 44"
-                      className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[34px] w-[40px] h-[44px] overflow-visible z-30"
+                      className="pointer-events-none absolute left-1/2 -top-[34px] w-[40px] h-[44px] overflow-visible z-30"
                       style={{
-                        transformOrigin: '20px 34px',
+                        transformOrigin: '20px 36px',
                         transform: isHolding
-                          ? `translateX(-50%) translateY(${(6 - charge * 10).toFixed(1)}px) rotate(${(charge * -6).toFixed(1)}deg)`
+                          ? `translateX(-50%) translateY(${(6 - charge * 10).toFixed(1)}px) rotate(${(charge * -4).toFixed(1)}deg)`
                           : 'translateX(-50%)',
                         animation:
                           phase === 'smash'
@@ -339,33 +339,33 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             : 'none',
                       }}
                     >
-                      {/* Left arm reaching up from button top-left shoulder */}
+                      {/* Symmetrical left arm reaching cleanly to center of head */}
                       <path
-                        d="M9 36 L15 24 L19 20"
+                        d="M12 36 L17 24 L19.4 18.5"
                         fill="none"
                         stroke="var(--ink, #111113)"
-                        strokeWidth="2.5"
+                        strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
-                      {/* Right arm reaching up from button top-right shoulder */}
+                      {/* Symmetrical right arm reaching cleanly to center of head */}
                       <path
-                        d="M31 36 L25 24 L21 20"
+                        d="M28 36 L23 24 L20.6 18.5"
                         fill="none"
                         stroke="var(--ink, #111113)"
-                        strokeWidth="2.5"
+                        strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
-                      {/* Wooden bat raised straight overhead */}
+                      {/* Wooden bat centered straight overhead */}
                       <path
                         d="M20 22 L20 2"
                         stroke="#c89b62"
-                        strokeWidth="4.8"
+                        strokeWidth="4.6"
                         strokeLinecap="round"
                       />
                       <path
-                        d="M18.8 19 L18.8 4"
+                        d="M18.9 19 L18.9 4"
                         stroke="#dfbe8f"
                         strokeWidth="1.2"
                         strokeLinecap="round"
@@ -377,9 +377,9 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                         strokeWidth="3.2"
                         strokeLinecap="round"
                       />
-                      {/* Both hands gripping together on the handle */}
-                      <circle cx="19.1" cy="20.2" r="2.1" fill="var(--ink, #111113)" />
-                      <circle cx="20.9" cy="18.2" r="2.1" fill="var(--ink, #111113)" />
+                      {/* Both hands gripping together centered on the handle */}
+                      <circle cx="19.3" cy="19.8" r="2.0" fill="var(--ink, #111113)" />
+                      <circle cx="20.7" cy="17.8" r="2.0" fill="var(--ink, #111113)" />
                     </svg>
                   )}
 
@@ -442,53 +442,75 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     </>
                   )}
 
-                  {/* Articulated bending knees keeping feet planted on top of row 1 while crouching */}
+                  {/* Centered symmetrical legs (bend knees on hold, splay outward on downward slam) */}
                   {showLimbs && (
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 48 22"
-                      className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-[14px] w-[48px] h-[18px] overflow-visible"
+                      className="pointer-events-none absolute left-1/2 -bottom-[14px] w-[48px] h-[18px] overflow-visible"
                       style={{
                         color: 'var(--ink, #111113)',
                         transform: `translate(-50%, ${(-crouchPx * 0.45).toFixed(1)}px)`,
                       }}
                     >
-                      {/* Left leg with knee bend */}
-                      <path
-                        d={`M16 0 L${(16 - kneeAngle * 0.16).toFixed(1)} ${(6.5 - crouchPx * 0.18).toFixed(1)} L16 ${(13 - crouchPx * 0.35).toFixed(1)}`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <line
-                        x1="12"
-                        y1={13.6 - crouchPx * 0.35}
-                        x2="17"
-                        y2={13.6 - crouchPx * 0.35}
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
-                      {/* Right leg with knee bend */}
-                      <path
-                        d={`M32 0 L${(32 + kneeAngle * 0.16).toFixed(1)} ${(6.5 - crouchPx * 0.18).toFixed(1)} L32 ${(13 - crouchPx * 0.35).toFixed(1)}`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <line
-                        x1="28"
-                        y1={13.6 - crouchPx * 0.35}
-                        x2="33"
-                        y2={13.6 - crouchPx * 0.35}
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
+                      {/* Left leg */}
+                      <g
+                        style={{
+                          transformOrigin: '18px 0px',
+                          transform: phase === 'smash' ? 'rotate(24deg)' : 'rotate(0deg)',
+                          transition:
+                            phase === 'smash'
+                              ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
+                              : 'transform 160ms ease-out',
+                        }}
+                      >
+                        <path
+                          d={`M18 0 L${(18 - kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L18 ${(13 - crouchPx * 0.35).toFixed(1)}`}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <line
+                          x1="14"
+                          y1={13.6 - crouchPx * 0.35}
+                          x2="19"
+                          y2={13.6 - crouchPx * 0.35}
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </g>
+                      {/* Right leg */}
+                      <g
+                        style={{
+                          transformOrigin: '30px 0px',
+                          transform: phase === 'smash' ? 'rotate(-24deg)' : 'rotate(0deg)',
+                          transition:
+                            phase === 'smash'
+                              ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
+                              : 'transform 160ms ease-out',
+                        }}
+                      >
+                        <path
+                          d={`M30 0 L${(30 + kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L30 ${(13 - crouchPx * 0.35).toFixed(1)}`}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <line
+                          x1="29"
+                          y1={13.6 - crouchPx * 0.35}
+                          x2="34"
+                          y2={13.6 - crouchPx * 0.35}
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </g>
                     </svg>
                   )}
 
