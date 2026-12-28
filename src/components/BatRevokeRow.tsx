@@ -62,8 +62,10 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const timersRef = useRef<number[]>([]);
-  const armsPoppedRef = useRef(false);
-  const legsPoppedRef = useRef(false);
+  const leftArmRef = useRef(false);
+  const rightArmRef = useRef(false);
+  const leftLegRef = useRef(false);
+  const rightLegRef = useRef(false);
   const onRemoveRef = useRef(onRemove);
   onRemoveRef.current = onRemove;
 
@@ -170,8 +172,10 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
     }
 
     clearAll();
-    armsPoppedRef.current = false;
-    legsPoppedRef.current = false;
+    leftArmRef.current = false;
+    rightArmRef.current = false;
+    leftLegRef.current = false;
+    rightLegRef.current = false;
     setCharge(0);
     setPhase('holding');
 
@@ -180,12 +184,21 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
       const p = Math.min(1, (now - startTime) / HOLD_DURATION_MS);
       setCharge(p);
 
-      if (p >= 0.2 && !armsPoppedRef.current) {
-        armsPoppedRef.current = true;
+      // Grow one limb at a time smoothly across the hold
+      if (p >= 0.16 && !leftArmRef.current) {
+        leftArmRef.current = true;
         batAudio.playSprout('arms');
       }
-      if (p >= 0.52 && !legsPoppedRef.current) {
-        legsPoppedRef.current = true;
+      if (p >= 0.36 && !rightArmRef.current) {
+        rightArmRef.current = true;
+        batAudio.playSprout('arms');
+      }
+      if (p >= 0.56 && !leftLegRef.current) {
+        leftLegRef.current = true;
+        batAudio.playSprout('legs');
+      }
+      if (p >= 0.74 && !rightLegRef.current) {
+        rightLegRef.current = true;
         batAudio.playSprout('legs');
       }
 
@@ -211,10 +224,10 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
   const isRemoved = phase === 'removed';
   const isBusy = phase === 'walkTo' || phase === 'windup' || phase === 'swing' || phase === 'walkBack';
 
-  const showArms =
-    (isHolding && charge >= 0.2) || isBusy;
-  const showLegs =
-    (isHolding && charge >= 0.52) || isBusy;
+  const showLeftArm = (isHolding && charge >= 0.16) || isBusy;
+  const showRightArm = (isHolding && charge >= 0.36) || isBusy;
+  const showLeftLeg = (isHolding && charge >= 0.56) || isBusy;
+  const showRightLeg = (isHolding && charge >= 0.74) || isBusy;
 
   const translateX =
     phase === 'walkTo' || phase === 'windup' || phase === 'swing'
@@ -223,23 +236,23 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
 
   const walkDurationMs = Math.round(Math.min(620, Math.max(360, 240 + walkDistPx * 1.15)));
 
-  // Dramatic bat angle: tucked at hold -> pulled way back on windup -> whipped hard across on swing
+  // Dramatic bat arc: coiled high behind shoulder -> whipped hard through on contact
   const batTransform =
     phase === 'windup'
-      ? 'rotate(58deg) translate(2px, -3px)'
+      ? 'rotate(66deg) translate(3px, -4px)'
       : phase === 'swing'
-        ? 'rotate(-118deg) translate(-6px, 2px)'
+        ? 'rotate(-138deg) translate(-8px, 3px)'
         : isHolding
           ? `rotate(${(charge * 22).toFixed(1)}deg)`
           : 'rotate(12deg)';
 
-  // Lean the button body back on windup, lunge left on swing
+  // Dramatic hip-twist batter posture: load back on windup, whip hips & shoulders through on swing
   const bodyPose =
     phase === 'windup'
-      ? 'rotate(9deg) translateX(4px)'
+      ? 'rotate(13deg) skewX(9deg) translateX(5px) scaleX(0.95)'
       : phase === 'swing'
-        ? 'rotate(-11deg) translateX(-8px)'
-        : 'rotate(0deg) translateX(0px)';
+        ? 'rotate(-16deg) skewX(-12deg) translateX(-11px) scaleX(1.04)'
+        : 'rotate(0deg) skewX(0deg) translateX(0px) scaleX(1)';
 
   return (
     <div
@@ -367,58 +380,68 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                     animation: isWalking ? 'batWalkBob 310ms ease-in-out infinite' : 'none',
                   }}
                 >
-                  {/* Left arm + wooden baseball bat */}
-                  {showArms && (
-                    <svg
+                  {/* Left arm + wooden baseball bat (grows/stretches out 1st) */}
+                  {showLeftArm && (
+                    <span
                       aria-hidden="true"
-                      viewBox="0 0 42 42"
                       className="pointer-events-none absolute -left-[22px] -top-[4px] w-[30px] h-[34px] overflow-visible z-30"
                       style={{
-                        transformOrigin: '30px 18px',
-                        transform: batTransform,
-                        transition:
-                          phase === 'windup'
-                            ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
-                            : phase === 'swing'
-                              ? 'transform 85ms cubic-bezier(0.12, 0.95, 0.22, 1)'
-                              : 'transform 160ms ease-out',
+                        transformOrigin: '100% 50%',
+                        animation: isHolding
+                          ? 'batArmStretchLeft 240ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
+                          : 'none',
                       }}
                     >
-                      {/* Little arm reaching out from button edge */}
-                      <path
-                        d="M32 18 L21 19"
-                        stroke="var(--ink, #111113)"
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                      />
-                      {/* Tapered wooden baseball bat */}
-                      <path
-                        d="M21 21 L14 3.5"
-                        stroke="#c89b62"
-                        strokeWidth="4.6"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M20.5 19.5 L15 5"
-                        stroke="#dfbe8f"
-                        strokeWidth="1.2"
-                        strokeLinecap="round"
-                        opacity="0.7"
-                      />
-                      {/* Handle grip */}
-                      <path
-                        d="M22.2 24 L20.2 19"
-                        stroke="#1e2026"
-                        strokeWidth="3.2"
-                        strokeLinecap="round"
-                      />
-                      {/* Tiny hand gripping the bat */}
-                      <circle cx="20.6" cy="19.5" r="2.2" fill="var(--ink, #111113)" />
-                    </svg>
+                      <svg
+                        viewBox="0 0 42 42"
+                        className="w-full h-full overflow-visible"
+                        style={{
+                          transformOrigin: '30px 18px',
+                          transform: batTransform,
+                          transition:
+                            phase === 'windup'
+                              ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+                              : phase === 'swing'
+                                ? 'transform 85ms cubic-bezier(0.12, 0.95, 0.22, 1)'
+                                : 'transform 160ms ease-out',
+                        }}
+                      >
+                        {/* Little arm reaching out from button edge */}
+                        <path
+                          d="M32 18 L21 19"
+                          stroke="var(--ink, #111113)"
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                        />
+                        {/* Tapered wooden baseball bat */}
+                        <path
+                          d="M21 21 L14 3.5"
+                          stroke="#c89b62"
+                          strokeWidth="4.6"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M20.5 19.5 L15 5"
+                          stroke="#dfbe8f"
+                          strokeWidth="1.2"
+                          strokeLinecap="round"
+                          opacity="0.7"
+                        />
+                        {/* Handle grip */}
+                        <path
+                          d="M22.2 24 L20.2 19"
+                          stroke="#1e2026"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                        />
+                        {/* Tiny hand gripping the bat */}
+                        <circle cx="20.6" cy="19.5" r="2.2" fill="var(--ink, #111113)" />
+                      </svg>
+                    </span>
                   )}
 
-                  {/* Right balancing arm */}
-                  {showArms && (
+                  {/* Right balancing arm (grows/stretches out 2nd) */}
+                  {showRightArm && (
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 24 24"
@@ -427,7 +450,9 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                         transformOrigin: '4px 6px',
                         animation: isWalking
                           ? 'batArmSwing 310ms ease-in-out infinite'
-                          : 'batLimbPop 180ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards',
+                          : isHolding
+                            ? 'batArmStretchRight 230ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
+                            : 'none',
                       }}
                     >
                       <path
@@ -442,36 +467,44 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                     </svg>
                   )}
 
-                  {/* Legs + tiny shoes */}
-                  {showLegs && (
+                  {/* Legs + tiny shoes (left stretches 3rd, right stretches 4th) */}
+                  {(showLeftLeg || showRightLeg) && (
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 48 22"
                       className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-[14px] w-[48px] h-[18px] overflow-visible"
                       style={{color: 'var(--ink, #111113)'}}
                     >
-                      <g
-                        style={{
-                          transformOrigin: '16px 0px',
-                          animation: isWalking
-                            ? 'batLegLeft 310ms ease-in-out infinite'
-                            : 'batLimbPop 190ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards',
-                        }}
-                      >
-                        <line x1="16" y1="0" x2="16" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
-                        <line x1="11.5" y1="13" x2="17" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
-                      </g>
-                      <g
-                        style={{
-                          transformOrigin: '32px 0px',
-                          animation: isWalking
-                            ? 'batLegRight 310ms ease-in-out infinite'
-                            : 'batLimbPop 190ms cubic-bezier(0.22, 1.5, 0.36, 1) 35ms forwards',
-                        }}
-                      >
-                        <line x1="32" y1="0" x2="32" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
-                        <line x1="27.5" y1="13" x2="33" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
-                      </g>
+                      {showLeftLeg && (
+                        <g
+                          style={{
+                            transformOrigin: '16px 0px',
+                            animation: isWalking
+                              ? 'batLegLeft 310ms ease-in-out infinite'
+                              : isHolding
+                                ? 'batLegStretch 230ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
+                                : 'none',
+                          }}
+                        >
+                          <line x1="16" y1="0" x2="16" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
+                          <line x1="11.5" y1="13" x2="17" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
+                        </g>
+                      )}
+                      {showRightLeg && (
+                        <g
+                          style={{
+                            transformOrigin: '32px 0px',
+                            animation: isWalking
+                              ? 'batLegRight 310ms ease-in-out infinite'
+                              : isHolding
+                                ? 'batLegStretch 230ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
+                                : 'none',
+                          }}
+                        >
+                          <line x1="32" y1="0" x2="32" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
+                          <line x1="27.5" y1="13" x2="33" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
+                        </g>
+                      )}
                     </svg>
                   )}
 
@@ -506,9 +539,20 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
       </div>
 
       <style>{`
-        @keyframes batLimbPop {
-          0% { opacity: 0; transform: scale(0.35); }
-          100% { opacity: 1; transform: scale(1); }
+        @keyframes batArmStretchLeft {
+          0% { opacity: 0; transform: scaleX(0.08) scaleY(0.75); }
+          68% { opacity: 1; transform: scaleX(1.14) scaleY(0.95); }
+          100% { opacity: 1; transform: scaleX(1) scaleY(1); }
+        }
+        @keyframes batArmStretchRight {
+          0% { opacity: 0; transform: scaleX(0.08) scaleY(0.75); }
+          68% { opacity: 1; transform: scaleX(1.14) scaleY(0.95); }
+          100% { opacity: 1; transform: scaleX(1) scaleY(1); }
+        }
+        @keyframes batLegStretch {
+          0% { opacity: 0; transform: scaleY(0.06) scaleX(0.82); }
+          68% { opacity: 1; transform: scaleY(1.18) scaleX(0.94); }
+          100% { opacity: 1; transform: scaleY(1) scaleX(1); }
         }
         @keyframes batWalkBob {
           0%, 100% { transform: translateY(0px); }
