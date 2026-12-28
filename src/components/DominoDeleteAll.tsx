@@ -115,18 +115,18 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     const tLeg = window.setTimeout(() => batAudio.playSprout('legs'), 180);
     const tWalk = window.setTimeout(() => {
       setPhase('walkToTop');
-      // Defer translate target by one animation frame so CSS ALWAYS transitions smoothly (never teleports!)
+      // Defer translate target by one animation frame so CSS ALWAYS transitions smoothly
       requestAnimationFrame(() => {
         setWalkStarted(true);
       });
-      [0, 150, 300, 450].forEach((ms, i) => {
+      [0, 230, 460, 690, 920].forEach((ms, i) => {
         const ts = window.setTimeout(() => batAudio.playStep(i), ms);
         timersRef.current.push(ts);
       });
     }, 340);
     const tReady = window.setTimeout(() => {
       setPhase('readyToHold');
-    }, 960);
+    }, 1520);
 
     timersRef.current.push(tLeg, tWalk, tReady);
   };
@@ -303,7 +303,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     : 'translate(0px, 0px)',
                   transition:
                     phase === 'walkToTop'
-                      ? 'transform 600ms cubic-bezier(0.32, 0.02, 0.25, 1)'
+                      ? 'transform 1150ms cubic-bezier(0.35, 0, 0.25, 1)'
                       : 'transform 220ms ease-out',
                 }}
               >
@@ -316,7 +316,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                       : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
                     animation:
                       phase === 'walkToTop'
-                        ? 'dominoWalkSmooth 260ms ease-in-out infinite'
+                        ? 'dominoWalkSmooth 380ms ease-in-out infinite'
                         : phase === 'smash'
                           ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
                           : 'none',
@@ -476,7 +476,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                               : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkToTop'
-                              ? 'dominoRunL 260ms ease-in-out infinite'
+                              ? 'dominoRunL 380ms ease-in-out infinite'
                               : 'none',
                         }}
                       >
@@ -509,7 +509,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                               : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkToTop'
-                              ? 'dominoRunR 260ms ease-in-out infinite'
+                              ? 'dominoRunR 380ms ease-in-out infinite'
                               : 'none',
                         }}
                       >
@@ -680,12 +680,12 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
 
       <style>{`
         @keyframes dominoRunL {
-          0%, 100% { transform: rotate(-28deg); }
-          50% { transform: rotate(28deg); }
+          0%, 100% { transform: rotate(-18deg); }
+          50% { transform: rotate(18deg); }
         }
         @keyframes dominoRunR {
-          0%, 100% { transform: rotate(28deg); }
-          50% { transform: rotate(-28deg); }
+          0%, 100% { transform: rotate(18deg); }
+          50% { transform: rotate(-18deg); }
         }
         @keyframes dominoWalkSmooth {
           0%, 100% { transform: translateY(0px); }
