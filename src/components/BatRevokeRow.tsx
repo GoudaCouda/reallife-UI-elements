@@ -246,13 +246,13 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
           ? `rotate(${(charge * 22).toFixed(1)}deg)`
           : 'rotate(12deg)';
 
-  // Dramatic hip-twist batter posture: load back on windup, whip hips & shoulders through on swing
-  const bodyPose =
+  // Waist-twist batter torso (3D rotateY around vertical waist axis while legs stay planted)
+  const torsoTwist =
     phase === 'windup'
-      ? 'rotate(13deg) skewX(9deg) translateX(5px) scaleX(0.95)'
+      ? 'perspective(360px) rotateY(32deg) rotate(9deg) translateX(4px)'
       : phase === 'swing'
-        ? 'rotate(-16deg) skewX(-12deg) translateX(-11px) scaleX(1.04)'
-        : 'rotate(0deg) skewX(0deg) translateX(0px) scaleX(1)';
+        ? 'perspective(360px) rotateY(-46deg) rotate(-13deg) translateX(-9px)'
+        : 'perspective(360px) rotateY(0deg) rotate(0deg) translateX(0px)';
 
   return (
     <div
@@ -366,11 +366,13 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                     : 'none',
                 }}
               >
-                {/* Bobbing / windup / swing posture wrapper */}
+                {/* Upper body / torso wrapper twists at the waist in 3D while legs stay planted */}
                 <span
                   className="relative inline-flex items-center justify-center h-full overflow-visible"
                   style={{
-                    transform: bodyPose,
+                    transformStyle: 'preserve-3d',
+                    transformOrigin: '50% 100%',
+                    transform: torsoTwist,
                     transition:
                       phase === 'windup'
                         ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
@@ -571,21 +573,22 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
           50% { transform: rotate(24deg); }
         }
         @keyframes batKeyHomeRun {
+          /* Spins clockwise when viewed from above (negative rotateY) while flying toward the camera */
           0% {
             opacity: 1;
-            transform: translate(0px, 0px) rotate(0deg) scale(1);
+            transform: perspective(520px) translate3d(0px, 0px, 0px) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1);
           }
-          18% {
+          20% {
             opacity: 1;
-            transform: translate(-18px, -16px) rotate(-18deg) scale(1.03);
+            transform: perspective(520px) translate3d(-24px, -18px, 65px) rotateY(-120deg) rotateX(10deg) rotateZ(-8deg) scale(1.16);
           }
-          65% {
-            opacity: 0.9;
-            transform: translate(-240px, -135px) rotate(-320deg) scale(0.86);
+          62% {
+            opacity: 0.92;
+            transform: perspective(520px) translate3d(-155px, -85px, 210px) rotateY(-390deg) rotateX(18deg) rotateZ(-20deg) scale(1.48);
           }
           100% {
             opacity: 0;
-            transform: translate(-480px, -210px) rotate(-560deg) scale(0.7);
+            transform: perspective(520px) translate3d(-290px, -140px, 340px) rotateY(-640deg) rotateX(24deg) rotateZ(-30deg) scale(1.75);
           }
         }
       `}</style>
