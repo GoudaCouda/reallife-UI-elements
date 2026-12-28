@@ -167,14 +167,14 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
               transform: 'translate(-50%, -50%)',
             }}
           >
-            {/* Left arm (only used when putting headphones ON) */}
+            {/* Left arm (only used when putting headphones ON — grips left ear cup firmly) */}
             {phase !== 'takingOff' && (
               <g>
                 <path
                   d={
                     phase === 'puttingOn'
-                      ? 'M5.2 13.8 L1.8 10.6 L3.4 4.8'
-                      : 'M5.2 13.8 L1.6 12.2 L3.2 9.4'
+                      ? 'M5.4 13.6 L1.0 9.0 L2.6 1.2'
+                      : 'M5.4 13.6 L1.4 11.4 L2.6 9.8'
                   }
                   fill="none"
                   stroke="currentColor"
@@ -183,18 +183,18 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
                   strokeLinejoin="round"
                 />
                 <circle
-                  cx={phase === 'puttingOn' ? 3.4 : 3.2}
-                  cy={phase === 'puttingOn' ? 4.8 : 9.4}
-                  r="1.15"
+                  cx="2.6"
+                  cy={phase === 'puttingOn' ? 1.2 : 9.8}
+                  r="1.35"
                   fill="currentColor"
                 />
               </g>
             )}
 
-            {/* Right arm (places ON, and solo-flings sideways when taking OFF) */}
+            {/* Right arm (grips right ear cup tightly ON, and solo-flings sideways OFF) */}
             <g
               style={{
-                transformOrigin: '18.8px 13.8px',
+                transformOrigin: '18.6px 13.6px',
                 animation:
                   phase === 'takingOff'
                     ? 'hpArmFling 320ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards'
@@ -204,8 +204,8 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
               <path
                 d={
                   phase === 'puttingOn'
-                    ? 'M18.8 13.8 L22.2 10.6 L20.6 4.8'
-                    : 'M18.8 13.8 L22.4 12.2 L20.8 9.4'
+                    ? 'M18.6 13.6 L23.0 9.0 L21.4 1.2'
+                    : 'M18.6 13.6 L22.6 11.4 L21.4 9.8'
                 }
                 fill="none"
                 stroke="currentColor"
@@ -214,9 +214,9 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
                 strokeLinejoin="round"
               />
               <circle
-                cx={phase === 'puttingOn' ? 20.6 : 20.8}
-                cy={phase === 'puttingOn' ? 4.8 : 9.4}
-                r="1.15"
+                cx="21.4"
+                cy={phase === 'puttingOn' ? 1.2 : 9.8}
+                r="1.35"
                 fill="currentColor"
               />
             </g>
