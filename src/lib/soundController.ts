@@ -13,6 +13,7 @@ import {burnAudio} from './burnAudio';
 import {strutAudio} from './strutAudio';
 import {comboAudio} from './comboAudio';
 import {batAudio} from './batAudio';
+import {headphoneAudio} from './headphoneAudio';
 
 const ALL_ENGINES = [
   structuralAudio,
@@ -30,6 +31,7 @@ const ALL_ENGINES = [
   strutAudio,
   comboAudio,
   batAudio,
+  headphoneAudio,
 ];
 
 export function setAllSoundEnabled(enabled: boolean): void {

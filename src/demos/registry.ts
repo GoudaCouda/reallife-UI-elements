@@ -1,12 +1,13 @@
 export type DemoTab =
   | 'login'
+  | 'bat'
+  | 'headphones'
   | '2fa'
   | 'password'
   | 'logout'
   | 'sign'
   | 'delete'
   | 'revoke'
-  | 'bat'
   | 'theme'
   | 'mute'
   | 'upload'
@@ -15,11 +16,11 @@ export type DemoTab =
   | 'open'
   | 'refresh';
 
-export type DemoCategoryId = 'auth' | 'destructive' | 'system' | 'micro';
+export type DemoCategoryId = 'living' | 'auth' | 'destructive' | 'system' | 'micro';
 
 export interface DemoMeta {
   id: DemoTab;
-  /** Primary title shown on the gallery tile (everyday action, or variant name when grouped under one action). */
+  /** Primary title shown on the gallery tile. */
   label: string;
   category: DemoCategoryId;
   /** Short cue shown underneath the title. */
@@ -36,6 +37,7 @@ export interface DemoCategory {
 }
 
 export const DEMO_CATEGORIES: DemoCategory[] = [
+  {id: 'living', label: 'Living Buttons'},
   {id: 'auth', label: 'Auth & Identity'},
   {id: 'destructive', label: 'Delete / Revoke'},
   {id: 'system', label: 'System & Controls'},
@@ -43,14 +45,32 @@ export const DEMO_CATEGORIES: DemoCategory[] = [
 ];
 
 export const DEMO_REGISTRY: DemoMeta[] = [
-  // Auth & Identity
+  // Living Buttons (character-stylized controls)
   {
     id: 'login',
     label: 'Login',
-    category: 'auth',
-    cue: 'Strut · walks off-screen',
+    category: 'living',
+    cue: 'Struts off to the next page',
     hint: 'Click Log in to sprout limbs and strut off to the next page.',
   },
+  {
+    id: 'bat',
+    label: 'Revoke (Bat)',
+    category: 'living',
+    cue: 'Walks over & bats key away',
+    hint: 'Hold Revoke to send the button over with a bat and knock the key out.',
+    wide: true,
+  },
+  {
+    id: 'headphones',
+    label: 'Mute (Headphones)',
+    category: 'living',
+    cue: 'Clamps on headphones & sighs',
+    hint: 'Click the bell to watch it angrily put on headphones and sigh.',
+    wide: true,
+  },
+
+  // Auth & Identity
   {
     id: '2fa',
     label: '2FA Code',
@@ -81,7 +101,7 @@ export const DEMO_REGISTRY: DemoMeta[] = [
     hint: 'Sign on the dotted line and watch the seal lock in.',
   },
 
-  // Delete / Revoke (3 variations)
+  // Delete / Revoke
   {
     id: 'delete',
     label: 'Safety Guard',
@@ -97,14 +117,6 @@ export const DEMO_REGISTRY: DemoMeta[] = [
     hint: 'Hold Revoke to fire the first letter and burn the key away.',
     wide: true,
   },
-  {
-    id: 'bat',
-    label: 'Home Run',
-    category: 'destructive',
-    cue: 'Bats API key off-screen',
-    hint: 'Hold Revoke to send the button over with a bat and knock the key out.',
-    wide: true,
-  },
 
   // System & Controls
   {
@@ -117,7 +129,7 @@ export const DEMO_REGISTRY: DemoMeta[] = [
   },
   {
     id: 'mute',
-    label: 'Mute',
+    label: 'Mute (Dome)',
     category: 'system',
     cue: 'Acoustic dome over bell',
     hint: 'Drop the acoustic dome over the bell to silence pings completely.',

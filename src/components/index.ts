@@ -84,6 +84,11 @@ export {
 } from './BatRevokeRow';
 
 export {
+  HeadphoneMuteButton,
+  type HeadphoneMuteButtonProps,
+} from './HeadphoneMuteButton';
+
+export {
   StructuralBridge,
   DROP_STAGES,
   type DropStageInfo,

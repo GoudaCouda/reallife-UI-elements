@@ -11,6 +11,7 @@ import {LoginDemo} from './demos/LoginDemo';
 import {TwoFaDemo} from './demos/TwoFaDemo';
 import {RevokeDemo} from './demos/RevokeDemo';
 import {BatDemo} from './demos/BatDemo';
+import {HeadphoneMuteDemo} from './demos/HeadphoneMuteDemo';
 import {LegacyShowcase} from './demos/LegacyShowcase';
 import {
   playSoundToggleFeedback,
@@ -124,6 +125,8 @@ export default function App() {
         return <RevokeDemo soundEnabled={soundEnabled} />;
       case 'bat':
         return <BatDemo soundEnabled={soundEnabled} />;
+      case 'headphones':
+        return <HeadphoneMuteDemo soundEnabled={soundEnabled} />;
       default:
         return (
           <LegacyShowcase
