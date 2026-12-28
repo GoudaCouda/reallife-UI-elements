@@ -86,23 +86,24 @@ class HeadphoneAudioEngine {
     });
   }
 
-  /** Quiet light lift release when removing the headphones. */
+  /** Light playful flick sound when one arm flings the headphones off. */
   public playHeadphonesOff() {
     const ctx = this.ensureContext();
     if (!ctx || !this.master) return;
     const now = ctx.currentTime;
 
-    const lift = ctx.createOscillator();
-    lift.type = 'sine';
-    lift.frequency.setValueAtTime(175, now);
-    lift.frequency.exponentialRampToValueAtTime(290, now + 0.055);
+    const flick = ctx.createOscillator();
+    flick.type = 'triangle';
+    flick.frequency.setValueAtTime(240, now);
+    flick.frequency.exponentialRampToValueAtTime(520, now + 0.055);
+    flick.frequency.exponentialRampToValueAtTime(190, now + 0.14);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.1, now + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-    lift.connect(g).connect(this.master);
-    lift.start(now);
-    lift.stop(now + 0.08);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    flick.connect(g).connect(this.master);
+    flick.start(now);
+    flick.stop(now + 0.16);
   }
 
   /** Crisp bell notification chime — ONLY called when unmuted. */

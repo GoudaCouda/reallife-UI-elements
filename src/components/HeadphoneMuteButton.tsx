@@ -117,7 +117,7 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
         return;
       }
       setPhase('takingOff');
-      const tDone = window.setTimeout(() => setPhase('unmuted'), 240);
+      const tDone = window.setTimeout(() => setPhase('unmuted'), 580);
       timersRef.current.push(tDone);
     }
   };
@@ -125,12 +125,7 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
   const showHands = phase === 'puttingOn' || phase === 'clamped' || phase === 'takingOff';
   const showHeadphones = phase !== 'unmuted';
 
-  const hpY =
-    phase === 'puttingOn'
-      ? -11
-      : phase === 'takingOff'
-        ? -13
-        : 0;
+  const hpY = phase === 'puttingOn' ? -11 : 0;
 
   return (
     <button
@@ -161,7 +156,7 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
           style={{opacity: muted ? 0.6 : 1}}
         />
 
-        {/* Tiny delicate arms sprouting from the bell sides to place the headphones */}
+        {/* Tiny jointed mini-arms (elbow + hand dot — NOT parenthesis curves!) */}
         {showHands && (
           <svg
             aria-hidden="true"
@@ -172,36 +167,63 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
               transform: 'translate(-50%, -50%)',
             }}
           >
-            {/* Left arm reaching up from bell shoulder */}
-            <path
-              d={
-                phase === 'puttingOn' || phase === 'takingOff'
-                  ? 'M5.5 14 Q0.5 10 2.8 4.2'
-                  : 'M5.5 14 Q1.0 12 3.2 9.5'
-              }
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              style={{transition: 'd 180ms ease-out'}}
-            />
-            {/* Right arm reaching up from bell shoulder */}
-            <path
-              d={
-                phase === 'puttingOn' || phase === 'takingOff'
-                  ? 'M18.5 14 Q23.5 10 21.2 4.2'
-                  : 'M18.5 14 Q23.0 12 20.8 9.5'
-              }
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              style={{transition: 'd 180ms ease-out'}}
-            />
+            {/* Left arm (only used when putting headphones ON) */}
+            {phase !== 'takingOff' && (
+              <g>
+                <path
+                  d={
+                    phase === 'puttingOn'
+                      ? 'M5.2 13.8 L1.8 10.6 L3.4 4.8'
+                      : 'M5.2 13.8 L1.6 12.2 L3.2 9.4'
+                  }
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.45"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle
+                  cx={phase === 'puttingOn' ? 3.4 : 3.2}
+                  cy={phase === 'puttingOn' ? 4.8 : 9.4}
+                  r="1.15"
+                  fill="currentColor"
+                />
+              </g>
+            )}
+
+            {/* Right arm (places ON, and solo-flings sideways when taking OFF) */}
+            <g
+              style={{
+                transformOrigin: '18.8px 13.8px',
+                animation:
+                  phase === 'takingOff'
+                    ? 'hpArmFling 320ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards'
+                    : 'none',
+              }}
+            >
+              <path
+                d={
+                  phase === 'puttingOn'
+                    ? 'M18.8 13.8 L22.2 10.6 L20.6 4.8'
+                    : 'M18.8 13.8 L22.4 12.2 L20.8 9.4'
+                }
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.45"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle
+                cx={phase === 'puttingOn' ? 20.6 : 20.8}
+                cy={phase === 'puttingOn' ? 4.8 : 9.4}
+                r="1.15"
+                fill="currentColor"
+              />
+            </g>
           </svg>
         )}
 
-        {/* Miniature narrow outlined headphones centered on bell (right ear cup nudged out slightly) */}
+        {/* Miniature narrow outlined headphones centered on bell (flings sideways & fades on remove) */}
         {showHeadphones && (
           <svg
             aria-hidden="true"
@@ -210,11 +232,17 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
             style={{
               color: 'var(--ink-muted, #666870)',
               transform: `translate(-48%, calc(-50% + ${hpY - 2.2}px))`,
-              opacity: phase === 'takingOff' ? 0 : 1,
+              transformOrigin: '50% 60%',
               transition:
                 phase === 'clamped'
                   ? 'transform 140ms cubic-bezier(0.2, 0.9, 0.25, 1.15)'
-                  : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
+                  : phase === 'takingOff'
+                    ? 'none'
+                    : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+              animation:
+                phase === 'takingOff'
+                  ? 'hpFlingOff 560ms cubic-bezier(0.25, 0.1, 0.45, 0.95) forwards'
+                  : 'none',
             }}
           >
             {/* Narrow headband curving tightly over the bell crown */}
@@ -261,6 +289,25 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
           25% { transform: translateX(-1.5px); }
           55% { transform: translateX(1.5px); }
           80% { transform: translateX(-1px); }
+        }
+        @keyframes hpArmFling {
+          0% { transform: rotate(0deg); opacity: 1; }
+          45% { transform: rotate(42deg); opacity: 1; }
+          100% { transform: rotate(18deg); opacity: 0; }
+        }
+        @keyframes hpFlingOff {
+          0% {
+            transform: translate(-48%, calc(-50% - 2.2px)) rotate(0deg);
+            opacity: 1;
+          }
+          28% {
+            transform: translate(calc(-48% + 16px), calc(-50% - 14px)) rotate(62deg);
+            opacity: 1;
+          }
+          100% {
+            transform: translate(calc(-48% + 44px), calc(-50% + 36px)) rotate(215deg);
+            opacity: 0;
+          }
         }
         @keyframes hpBellRing {
           0%, 100% { transform: rotate(0deg); }
