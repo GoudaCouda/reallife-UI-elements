@@ -57,7 +57,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const btnSlotRef = useRef<HTMLDivElement | null>(null);
-  const firstRowRef = useRef<HTMLDivElement | null>(null);
+  const firstKeySlipRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const timersRef = useRef<number[]>([]);
   const onDeleteAllRef = useRef(onDeleteAll);
@@ -97,13 +97,13 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       return;
     }
 
-    // Measure exact vector from header button slot to the center-top of the first key row
+    // Measure exact vector from header button slot to the top-center of the FIRST ACTUAL KEY SLIP box
     const slotRect = btnSlotRef.current?.getBoundingClientRect();
-    const rowRect = firstRowRef.current?.getBoundingClientRect();
-    if (slotRect && rowRect) {
+    const keyRect = firstKeySlipRef.current?.getBoundingClientRect();
+    if (slotRect && keyRect) {
       setPerchOffset({
-        dx: Math.round(rowRect.left + rowRect.width * 0.5 - (slotRect.left + slotRect.width * 0.5)),
-        dy: Math.round(rowRect.top - slotRect.bottom + 8),
+        dx: Math.round(keyRect.left + keyRect.width * 0.5 - (slotRect.left + slotRect.width * 0.5)),
+        dy: Math.round(keyRect.top - slotRect.bottom - 10),
       });
     }
 
@@ -113,14 +113,14 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     const tLeg = window.setTimeout(() => batAudio.playSprout('legs'), 180);
     const tWalk = window.setTimeout(() => {
       setPhase('walkToTop');
-      [0, 160, 320].forEach((ms, i) => {
+      [0, 175, 350].forEach((ms, i) => {
         const ts = window.setTimeout(() => batAudio.playStep(i), ms);
         timersRef.current.push(ts);
       });
     }, 340);
     const tReady = window.setTimeout(() => {
       setPhase('readyToHold');
-    }, 840);
+    }, 880);
 
     timersRef.current.push(tLeg, tWalk, tReady);
   };
@@ -128,23 +128,26 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
   const triggerOverheadSmash = useCallback(() => {
     setCharge(0);
     setPhase('smash');
-    batAudio.playCrack();
-    setCardBump(true);
-    const tUnbump = window.setTimeout(() => setCardBump(false), 180);
-    timersRef.current.push(tUnbump);
+    // Domino cascade synced right as the mid-air slam lands (~190ms into smash jump)
+    const tCrack = window.setTimeout(() => {
+      batAudio.playCrack();
+      setCardBump(true);
+      const tUnbump = window.setTimeout(() => setCardBump(false), 180);
+      timersRef.current.push(tUnbump);
+    }, 180);
+    timersRef.current.push(tCrack);
 
-    // Domino cascade: top key slams down into each subsequent row
     items.forEach((_, idx) => {
       const td = window.setTimeout(() => {
         setDropCount(idx + 1);
         if (idx > 0) {
           batAudio.playStep(idx);
         }
-      }, 85 + idx * 125);
+      }, 210 + idx * 125);
       timersRef.current.push(td);
     });
 
-    const totalCascadeMs = 140 + items.length * 125;
+    const totalCascadeMs = 260 + items.length * 125;
     const tDone = window.setTimeout(() => {
       batAudio.playSettle();
       setPhase('done');
@@ -212,14 +215,10 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
   const isPerched = phase === 'walkToTop' || phase === 'readyToHold' || phase === 'charging' || phase === 'smash';
   const isHolding = phase === 'charging';
 
-  // Deep knee-bend crouch while charging, explosive vertical slam on smash
-  const crouchPx = isHolding ? charge * 9 : phase === 'smash' ? 4 : 0;
-  const kneeAngle = isHolding ? charge * 36 : phase === 'smash' ? 18 : 0;
-  const batAngle = isHolding
-    ? 22 + charge * 92 // raises straight overhead as you hold
-    : phase === 'smash'
-      ? -64 // slams violently straight down into the top key
-      : 16;
+  // Deep knee-bend crouch while holding -> explosive jump & slam on smash
+  const crouchPx = isHolding ? charge * 9 : 0;
+  const kneeAngle = isHolding ? charge * 36 : 0;
+  const twoHandMode = isHolding || phase === 'smash';
 
   return (
     <div
@@ -292,18 +291,23 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     : 'translate(0px, 0px)',
                   transition:
                     phase === 'walkToTop'
-                      ? 'transform 480ms cubic-bezier(0.32, 0, 0.25, 1)'
+                      ? 'transform 520ms cubic-bezier(0.37, 0, 0.25, 1)'
                       : 'transform 220ms ease-out',
                 }}
               >
                 <div
                   className="relative overflow-visible"
                   style={{
-                    transform: `translateY(${crouchPx.toFixed(1)}px)`,
+                    transform: isHolding ? `translateY(${crouchPx.toFixed(1)}px)` : undefined,
                     transition: isHolding
                       ? 'none'
                       : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
-                    animation: phase === 'walkToTop' ? 'dominoWalkHop 240ms ease-in-out infinite' : 'none',
+                    animation:
+                      phase === 'walkToTop'
+                        ? 'dominoWalkSmooth 260ms ease-in-out infinite'
+                        : phase === 'smash'
+                          ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                          : 'none',
                   }}
                 >
                   {/* Subtle pulsing ring cue while perched & waiting for Hold */}
@@ -312,75 +316,130 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                       aria-hidden="true"
                       className="pointer-events-none absolute -inset-[4px] rounded-[10px]"
                       style={{
-                        border: '1.5px solid rgba(224, 60, 20, 0.55)',
-                        animation: 'dominoHoldPulse 1200ms ease-in-out infinite',
+                        border: '1.5px solid rgba(224, 60, 20, 0.45)',
+                        animation: 'dominoHoldPulse 1400ms ease-in-out infinite',
                       }}
                     />
                   )}
 
-                  {/* Left arm + wooden bat raising straight overhead while holding */}
-                  {showLimbs && (
+                  {/* Two-handed overhead bat gripped by BOTH hands directly above head while holding / jumping */}
+                  {twoHandMode && (
                     <svg
                       aria-hidden="true"
-                      viewBox="0 0 42 42"
-                      className="pointer-events-none absolute -left-[22px] -top-[8px] w-[30px] h-[34px] overflow-visible z-30"
+                      viewBox="0 0 40 44"
+                      className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[34px] w-[40px] h-[44px] overflow-visible z-30"
                       style={{
-                        transformOrigin: '30px 20px',
-                        transform: `rotate(${batAngle.toFixed(1)}deg)`,
-                        transition: isHolding
-                          ? 'none'
-                          : phase === 'smash'
-                            ? 'transform 80ms cubic-bezier(0.15, 0.95, 0.25, 1)'
-                            : 'transform 200ms ease-out',
+                        transformOrigin: '20px 34px',
+                        transform: isHolding
+                          ? `translateX(-50%) translateY(${(6 - charge * 10).toFixed(1)}px) rotate(${(charge * -6).toFixed(1)}deg)`
+                          : 'translateX(-50%)',
+                        animation:
+                          phase === 'smash'
+                            ? 'dominoOverheadBatSlam 340ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards'
+                            : 'none',
                       }}
                     >
+                      {/* Left arm reaching up from button top-left shoulder */}
                       <path
-                        d="M32 20 L21 19"
+                        d="M9 36 L15 24 L19 20"
+                        fill="none"
                         stroke="var(--ink, #111113)"
-                        strokeWidth="2.6"
+                        strokeWidth="2.5"
                         strokeLinecap="round"
+                        strokeLinejoin="round"
                       />
+                      {/* Right arm reaching up from button top-right shoulder */}
                       <path
-                        d="M21 21 L14 3"
+                        d="M31 36 L25 24 L21 20"
+                        fill="none"
+                        stroke="var(--ink, #111113)"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {/* Wooden bat raised straight overhead */}
+                      <path
+                        d="M20 22 L20 2"
                         stroke="#c89b62"
-                        strokeWidth="4.6"
+                        strokeWidth="4.8"
                         strokeLinecap="round"
                       />
                       <path
-                        d="M20.5 19.5 L15 4.8"
+                        d="M18.8 19 L18.8 4"
                         stroke="#dfbe8f"
                         strokeWidth="1.2"
                         strokeLinecap="round"
                         opacity="0.7"
                       />
                       <path
-                        d="M22.2 24 L20.2 19"
+                        d="M20 26 L20 20"
                         stroke="#1e2026"
                         strokeWidth="3.2"
                         strokeLinecap="round"
                       />
-                      <circle cx="20.6" cy="19.5" r="2.1" fill="var(--ink, #111113)" />
+                      {/* Both hands gripping together on the handle */}
+                      <circle cx="19.1" cy="20.2" r="2.1" fill="var(--ink, #111113)" />
+                      <circle cx="20.9" cy="18.2" r="2.1" fill="var(--ink, #111113)" />
                     </svg>
                   )}
 
-                  {/* Right arm */}
-                  {showLimbs && (
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      className="pointer-events-none absolute -right-[14px] top-[9px] w-[18px] h-[18px] overflow-visible"
-                      style={{color: 'var(--ink, #111113)'}}
-                    >
-                      <path
-                        d="M3 6 L11 10 L14 14.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <circle cx="14.2" cy="15" r="1.7" fill="currentColor" />
-                    </svg>
+                  {/* Normal walking / ready side arms with bat */}
+                  {showLimbs && !twoHandMode && (
+                    <>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 42 42"
+                        className="pointer-events-none absolute -left-[22px] -top-[8px] w-[30px] h-[34px] overflow-visible z-30"
+                        style={{
+                          transformOrigin: '30px 20px',
+                          transform: 'rotate(16deg)',
+                        }}
+                      >
+                        <path
+                          d="M32 20 L21 19"
+                          stroke="var(--ink, #111113)"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M21 21 L14 3"
+                          stroke="#c89b62"
+                          strokeWidth="4.6"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M20.5 19.5 L15 4.8"
+                          stroke="#dfbe8f"
+                          strokeWidth="1.2"
+                          strokeLinecap="round"
+                          opacity="0.7"
+                        />
+                        <path
+                          d="M22.2 24 L20.2 19"
+                          stroke="#1e2026"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="20.6" cy="19.5" r="2.1" fill="var(--ink, #111113)" />
+                      </svg>
+
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="pointer-events-none absolute -right-[14px] top-[9px] w-[18px] h-[18px] overflow-visible"
+                        style={{color: 'var(--ink, #111113)'}}
+                      >
+                        <path
+                          d="M3 6 L11 10 L14 14.5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle cx="14.2" cy="15" r="1.7" fill="currentColor" />
+                      </svg>
+                    </>
                   )}
 
                   {/* Articulated bending knees keeping feet planted on top of row 1 while crouching */}
@@ -481,8 +540,8 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                         }}
                       />
                     )}
-                    <span className="relative z-10">
-                      {phase === 'readyToHold' || isHolding ? 'Hold to smash' : buttonLabel}
+                    <span className="relative z-10 transition-opacity duration-150">
+                      {phase === 'readyToHold' || isHolding ? 'Hold' : buttonLabel}
                     </span>
                   </button>
                 </div>
@@ -528,7 +587,6 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
               return (
                 <div
                   key={item.id}
-                  ref={idx === 0 ? firstRowRef : undefined}
                   className="rounded-[10px] px-4 py-3.5"
                   style={{
                     backgroundColor: 'var(--row-bg, #f8f8fa)',
@@ -558,6 +616,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                         )}
                       </div>
                       <div
+                        ref={idx === 0 ? firstKeySlipRef : undefined}
                         className="mt-1.5 inline-flex items-center h-[26px] px-2.5 rounded-[6px] font-mono text-[12px] tracking-[0.02em] select-none"
                         style={{
                           backgroundColor: 'var(--card-bg, #ffffff)',
@@ -577,9 +636,21 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       </div>
 
       <style>{`
-        @keyframes dominoWalkHop {
+        @keyframes dominoWalkSmooth {
           0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-6px); }
+          50% { transform: translateY(-3px); }
+        }
+        @keyframes dominoJumpSlam {
+          0% { transform: translateY(9px); }
+          38% { transform: translateY(-30px); }
+          62% { transform: translateY(4px); }
+          100% { transform: translateY(0px); }
+        }
+        @keyframes dominoOverheadBatSlam {
+          0% { transform: translateX(-50%) translateY(-4px) rotate(-6deg); }
+          38% { transform: translateX(-50%) translateY(-8px) rotate(12deg); }
+          65% { transform: translateX(-50%) translateY(14px) rotate(-132deg); }
+          100% { transform: translateX(-50%) translateY(10px) rotate(-118deg); }
         }
         @keyframes dominoHoldPulse {
           0%, 100% { opacity: 0.35; transform: scale(1); }
