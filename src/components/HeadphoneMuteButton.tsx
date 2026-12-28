@@ -153,7 +153,7 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
                 : 'none',
       }}
     >
-      {/* Bell icon with tiny headphones fitted RIGHT ON THE BELL */}
+      {/* Bell icon with tiny sprouting line-art arms & centered headphones */}
       <span className="relative inline-flex items-center justify-center w-[20px] h-[20px] overflow-visible">
         <Bell
           className="w-[15px] h-[15px] relative z-10 transition-opacity duration-200"
@@ -161,15 +161,55 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
           style={{opacity: muted ? 0.6 : 1}}
         />
 
-        {/* Miniature narrow outlined headphones hugging the narrower upper part of the bell */}
+        {/* Tiny delicate arms sprouting from the bell sides to place the headphones */}
+        {showHands && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 20"
+            className="pointer-events-none absolute left-1/2 top-1/2 w-[22px] h-[18px] overflow-visible z-20"
+            style={{
+              color: 'var(--ink-muted, #666870)',
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            {/* Left arm reaching up from bell shoulder */}
+            <path
+              d={
+                phase === 'puttingOn' || phase === 'takingOff'
+                  ? 'M5.5 14 Q0.5 10 2.8 4.2'
+                  : 'M5.5 14 Q1.0 12 3.2 9.5'
+              }
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              style={{transition: 'd 180ms ease-out'}}
+            />
+            {/* Right arm reaching up from bell shoulder */}
+            <path
+              d={
+                phase === 'puttingOn' || phase === 'takingOff'
+                  ? 'M18.5 14 Q23.5 10 21.2 4.2'
+                  : 'M18.5 14 Q23.0 12 20.8 9.5'
+              }
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              style={{transition: 'd 180ms ease-out'}}
+            />
+          </svg>
+        )}
+
+        {/* Miniature narrow outlined headphones centered on bell (right ear cup nudged out slightly) */}
         {showHeadphones && (
           <svg
             aria-hidden="true"
             viewBox="0 0 24 20"
-            className="pointer-events-none absolute left-1/2 top-1/2 w-[17px] h-[15px] overflow-visible z-20"
+            className="pointer-events-none absolute left-1/2 top-1/2 w-[18px] h-[15px] overflow-visible z-30"
             style={{
               color: 'var(--ink-muted, #666870)',
-              transform: `translate(-50%, calc(-50% + ${hpY - 2.2}px))`,
+              transform: `translate(-48%, calc(-50% + ${hpY - 2.2}px))`,
               opacity: phase === 'takingOff' ? 0 : 1,
               transition:
                 phase === 'clamped'
@@ -179,15 +219,15 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
           >
             {/* Narrow headband curving tightly over the bell crown */}
             <path
-              d="M5.2 11.2 C5.2 2.4, 18.8 2.4, 18.8 11.2"
+              d="M4.8 11.2 C4.8 2.4, 19.6 2.4, 19.6 11.2"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.5"
               strokeLinecap="round"
             />
-            {/* Outlined ear cups tucked snugly against the narrower sides of the bell */}
+            {/* Outlined ear cups — right cup nudged slightly outward for balanced optical centering */}
             <rect
-              x="3.1"
+              x="2.8"
               y="9.2"
               width="3.0"
               height="5.6"
@@ -197,7 +237,7 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
               strokeWidth="1.45"
             />
             <rect
-              x="17.9"
+              x="18.6"
               y="9.2"
               width="3.0"
               height="5.6"
@@ -206,14 +246,6 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
               stroke="currentColor"
               strokeWidth="1.45"
             />
-
-            {/* Tiny hands gripping the ear cups briefly as they slide onto the bell */}
-            {showHands && (
-              <>
-                <circle cx="1.2" cy="12" r="1.25" fill="currentColor" />
-                <circle cx="22.8" cy="12" r="1.25" fill="currentColor" />
-              </>
-            )}
           </svg>
         )}
       </span>

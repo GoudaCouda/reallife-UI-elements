@@ -63,38 +63,27 @@ class HeadphoneAudioEngine {
     thud.stop(now + 0.11);
   }
 
-  /** Gentle, airy "shhh" sound hushing the notifications as the headphones seat. */
+  /** Clean, minimal non-realistic two-note descending mute chime (soft, calm, zero noise). */
   public playSigh() {
     const ctx = this.ensureContext();
     if (!ctx || !this.master) return;
     const now = ctx.currentTime;
 
-    const len = Math.floor(ctx.sampleRate * 0.42);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-
-    // Soft sibilant "sh" formant band (gentle, airy, never harsh)
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(2200, now);
-    bp.frequency.exponentialRampToValueAtTime(1750, now + 0.34);
-    bp.Q.setValueAtTime(1.25, now);
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.09, now + 0.055);
-    g.gain.setValueAtTime(0.08, now + 0.16);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-
-    src.connect(bp).connect(g).connect(this.master);
-    src.start(now);
-    src.stop(now + 0.39);
+    [
+      {freq: 523.25, t: 0, dur: 0.14, gain: 0.085}, // C5
+      {freq: 392.0, t: 0.085, dur: 0.22, gain: 0.075}, // G4 (soft descending "off" interval)
+    ].forEach((n) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, now + n.t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now + n.t);
+      g.gain.linearRampToValueAtTime(n.gain, now + n.t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur);
+      osc.connect(g).connect(this.master!);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.dur + 0.02);
+    });
   }
 
   /** Quiet light lift release when removing the headphones. */
