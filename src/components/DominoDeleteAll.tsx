@@ -127,13 +127,13 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       strutAudio.playSprout('legs');
     }, 220);
 
-    // Clean, balanced walk over to the key slip with 1 bounce per footstep (190ms)
-    const walkDurationMs = 950;
+    // Clean, balanced walk over to the key slip with 1 bounce per footstep (280ms)
+    const walkDurationMs = 1400;
     const tWalkX = window.setTimeout(() => {
       setPhase('walkX');
       requestAnimationFrame(() => setWalkStep('landed'));
       for (let i = 0; i < 5; i++) {
-        const ts = window.setTimeout(() => strutAudio.playStep(i), i * 190);
+        const ts = window.setTimeout(() => strutAudio.playStep(i), i * 280);
         timersRef.current.push(ts);
       }
     }, 460);
@@ -330,11 +330,11 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                   transform: `translate(${posX}px, ${posY}px)`,
                   transition:
                     phase === 'walkX'
-                      ? 'transform 950ms cubic-bezier(0.32, 0.02, 0.25, 1)'
+                      ? 'transform 1400ms cubic-bezier(0.32, 0.02, 0.25, 1)'
                       : 'transform 220ms ease-out',
                 }}
               >
-                {/* Vertical bounce kept purely vertical (190ms = 1 bounce per footstep!) */}
+                {/* Vertical bounce kept purely vertical (280ms = 1 bounce per footstep!) */}
                 <div
                   className="relative overflow-visible"
                   style={{
@@ -345,7 +345,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                       : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
                     animation:
                       phase === 'walkX'
-                        ? 'dominoStepBob 190ms ease-in-out infinite'
+                        ? 'dominoStepBob 280ms ease-in-out infinite'
                         : phase === 'smash'
                           ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
                           : 'none',
@@ -358,7 +358,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                       transformOrigin: '50% 80%',
                       animation:
                         phase === 'walkX'
-                          ? 'dominoStrutSway 380ms ease-in-out infinite'
+                          ? 'dominoStrutSway 560ms ease-in-out infinite'
                           : 'none',
                     }}
                   >
@@ -446,7 +446,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                           transformOrigin: '30px 20px',
                           animation:
                             phase === 'walkX'
-                              ? 'dominoBatArmSwing 380ms ease-in-out infinite'
+                              ? 'dominoBatArmSwing 560ms ease-in-out infinite'
                               : 'dominoLimbPop 200ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards',
                         }}
                       >
@@ -487,7 +487,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                           transformOrigin: '3px 6px',
                           animation:
                             phase === 'walkX'
-                              ? 'dominoArmSwing 380ms ease-in-out infinite'
+                              ? 'dominoArmSwing 560ms ease-in-out infinite'
                               : 'none',
                         }}
                       >
@@ -528,7 +528,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                                 : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkX'
-                              ? 'dominoRunL 380ms ease-in-out infinite'
+                              ? 'dominoRunL 560ms ease-in-out infinite'
                               : phase === 'sprout'
                                 ? 'dominoLimbPop 200ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards'
                                 : 'none',
@@ -576,7 +576,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                                 : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkX'
-                              ? 'dominoRunR 380ms ease-in-out infinite'
+                              ? 'dominoRunR 560ms ease-in-out infinite'
                               : phase === 'sprout'
                                 ? 'dominoLimbPop 200ms cubic-bezier(0.22, 1.5, 0.36, 1) forwards'
                                 : 'none',
