@@ -1,11 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Volume2, VolumeX} from 'lucide-react';
+import {ArrowLeft, Volume2, VolumeX} from 'lucide-react';
 import {
   DEMO_CATEGORIES,
   DEMO_REGISTRY,
   type DemoTab,
   getDemoMeta,
-  readHashTab,
+  readHashTabOrNull,
 } from './demos/registry';
 import {LoginDemo} from './demos/LoginDemo';
 import {TwoFaDemo} from './demos/TwoFaDemo';
@@ -18,11 +18,8 @@ import {
   unlockAllAudio,
 } from './lib/soundController';
 
-const ROW_TOP = DEMO_CATEGORIES.slice(0, 2); // Auth & Identity | Destructive
-const ROW_BOTTOM = DEMO_CATEGORIES.slice(2); // System & Controls | Micro / Everyday
-
 export default function App() {
-  const [activeTab, setActiveTab] = useState<DemoTab>(() => readHashTab('login'));
+  const [activeTab, setActiveTab] = useState<DemoTab | null>(() => readHashTabOrNull());
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Shared theme & circuit-breaker blackout/generator state
@@ -36,14 +33,29 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
   }, [isDark]);
 
-  // Keep #tab hash synchronized for shareable deep links & back/forward navigation
+  // Keep #tab hash synchronized for shareable deep links & browser back/forward
   useEffect(() => {
     const onHashChange = () => {
-      setActiveTab(readHashTab('login'));
+      setActiveTab(readHashTabOrNull());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // Press Escape on a demo stage to jump right back to the gallery index
+  useEffect(() => {
+    if (activeTab === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveTab(null);
+        if (typeof window !== 'undefined' && window.location.hash) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab]);
 
   useEffect(() => {
     return () => {
@@ -52,10 +64,17 @@ export default function App() {
     };
   }, []);
 
-  const selectTab = (id: DemoTab) => {
+  const openDemo = (id: DemoTab) => {
     setActiveTab(id);
     if (typeof window !== 'undefined' && window.location.hash !== `#${id}`) {
       window.history.replaceState(null, '', `#${id}`);
+    }
+  };
+
+  const closeDemo = () => {
+    setActiveTab(null);
+    if (typeof window !== 'undefined' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   };
 
@@ -86,57 +105,10 @@ export default function App() {
     }
   };
 
-  const activeMeta = getDemoMeta(activeTab);
+  const activeMeta = activeTab ? getDemoMeta(activeTab) : null;
 
-  const renderPillRow = (categories: typeof DEMO_CATEGORIES) => (
-    <div
-      className="inline-flex flex-wrap items-center justify-center gap-y-1 p-[3px] rounded-[11px] max-w-full"
-      style={{
-        backgroundColor: 'var(--switcher-bg)',
-        boxShadow: 'var(--switcher-shadow)',
-      }}
-    >
-      {categories.map((cat, catIdx) => {
-        const items = DEMO_REGISTRY.filter((d) => d.category === cat.id);
-        return (
-          <React.Fragment key={cat.id}>
-            {catIdx > 0 && (
-              <span
-                aria-hidden="true"
-                className="hidden sm:inline-block mx-1.5 w-[1px] h-[16px]"
-                style={{backgroundColor: 'var(--line)'}}
-              />
-            )}
-            <div className="inline-flex flex-wrap items-center justify-center">
-              {items.map((item) => {
-                const active = item.id === activeTab;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => selectTab(item.id)}
-                    className="focus-ring px-3 h-[28px] rounded-[8px] text-[12.5px] font-medium cursor-pointer transition-all select-none"
-                    style={{
-                      backgroundColor: active ? 'var(--switcher-active)' : 'transparent',
-                      color: active ? 'var(--ink)' : 'var(--ink-muted)',
-                      boxShadow: active ? 'var(--switcher-active-shadow)' : 'none',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-
-  const renderActiveDemo = () => {
-    switch (activeTab) {
+  const renderActiveDemo = (tab: DemoTab) => {
+    switch (tab) {
       case 'login':
         return <LoginDemo soundEnabled={soundEnabled} />;
       case '2fa':
@@ -148,7 +120,7 @@ export default function App() {
       default:
         return (
           <LegacyShowcase
-            activeTab={activeTab}
+            activeTab={tab}
             soundEnabled={soundEnabled}
             isDark={isDark}
             powerPhase={powerPhase}
@@ -182,14 +154,33 @@ export default function App() {
         />
       )}
 
-      {/* Quiet top-right Sound pill */}
-      <div className="fixed top-3.5 right-3.5 sm:top-4 sm:right-4 z-30">
+      {/* Minimal top corners: ← All (only when focused on a control) & Sound pill */}
+      <div className="fixed top-4 left-4 right-4 z-30 flex items-center justify-between pointer-events-none">
+        <div>
+          {activeTab !== null && (
+            <button
+              type="button"
+              onClick={closeDemo}
+              className="pointer-events-auto focus-ring inline-flex items-center gap-1.5 px-3 h-[32px] rounded-full text-[12.5px] font-medium cursor-pointer transition-colors"
+              style={{
+                backgroundColor: 'var(--switcher-active)',
+                color: 'var(--ink)',
+                border: '1px solid var(--card-border)',
+                boxShadow: 'var(--switcher-active-shadow)',
+              }}
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>All</span>
+            </button>
+          )}
+        </div>
+
         <button
           type="button"
           onClick={handleToggleSound}
           aria-pressed={soundEnabled}
           aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-          className="focus-ring inline-flex items-center gap-1.5 px-2.5 h-[30px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
+          className="pointer-events-auto focus-ring inline-flex items-center gap-1.5 px-3 h-[32px] rounded-full text-[12.5px] font-medium cursor-pointer transition-colors"
           style={{
             backgroundColor: soundEnabled ? 'var(--switcher-active)' : 'var(--switcher-bg)',
             color: soundEnabled ? 'var(--ink)' : 'var(--ink-muted)',
@@ -206,32 +197,97 @@ export default function App() {
         </button>
       </div>
 
-      {/* Centered pill-deck switcher + stage */}
-      <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-14 pb-10 overflow-visible">
-        <nav
-          role="tablist"
-          aria-label="UI controls"
-          className="mb-7 flex flex-col items-center gap-1.5 max-w-full"
-        >
-          {renderPillRow(ROW_TOP)}
-          {renderPillRow(ROW_BOTTOM)}
-        </nav>
+      {activeTab === null ? (
+        /* Gallery Index View — clean, unmistakable showcase of all 15 tactile controls */
+        <main className="flex-1 w-full max-w-[820px] mx-auto px-5 sm:px-8 pt-20 pb-16">
+          <header className="mb-10">
+            <h1
+              className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] leading-[1.15]"
+              style={{color: 'var(--ink)'}}
+            >
+              Real-Life UI
+            </h1>
+            <p
+              className="mt-2 text-[14.5px] leading-[1.5] max-w-[46ch]"
+              style={{color: 'var(--ink-muted)'}}
+            >
+              Tactile web controls modeled after physical mechanisms, with synthesized Foley audio.
+            </p>
+          </header>
 
-        <main
-          className={`w-full overflow-visible ${
-            activeMeta.wide ? 'max-w-[780px]' : 'max-w-[460px]'
-          }`}
-        >
-          {renderActiveDemo()}
+          <div className="space-y-9">
+            {DEMO_CATEGORIES.map((cat) => {
+              const items = DEMO_REGISTRY.filter((d) => d.category === cat.id);
+              return (
+                <section key={cat.id}>
+                  <h2
+                    className="mb-3 text-[11px] font-semibold uppercase tracking-[0.07em]"
+                    style={{color: 'var(--ink-subtle)'}}
+                  >
+                    {cat.label}
+                  </h2>
 
-          <p
-            className="mt-4 text-center text-[12.5px] select-none"
-            style={{color: 'var(--ink-subtle)'}}
-          >
-            {activeMeta.hint}
-          </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {items.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openDemo(item.id)}
+                        className="focus-ring group text-left rounded-[12px] px-4 py-3.5 cursor-pointer transition-all hover:-translate-y-[1px]"
+                        style={{
+                          backgroundColor: 'var(--card-bg)',
+                          border: '1px solid var(--card-border)',
+                          boxShadow: '0 1px 2px rgba(17, 17, 19, 0.03)',
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="text-[14px] font-semibold tracking-[-0.015em]"
+                            style={{color: 'var(--ink)'}}
+                          >
+                            {item.label}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="text-[12px] transition-transform group-hover:translate-x-0.5 opacity-40 group-hover:opacity-80"
+                            style={{color: 'var(--ink)'}}
+                          >
+                            →
+                          </span>
+                        </div>
+                        <p
+                          className="mt-0.5 text-[12.5px] leading-[1.4]"
+                          style={{color: 'var(--ink-muted)'}}
+                        >
+                          {item.cue}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
         </main>
-      </div>
+      ) : (
+        /* Full-Stage Focus View — zero nav clutter, just the control & its gesture hint */
+        <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-16 pb-10 overflow-visible">
+          <div
+            className={`w-full overflow-visible ${
+              activeMeta?.wide ? 'max-w-[780px]' : 'max-w-[460px]'
+            }`}
+          >
+            {renderActiveDemo(activeTab)}
+
+            <p
+              className="mt-4 text-center text-[12.5px] select-none"
+              style={{color: 'var(--ink-subtle)'}}
+            >
+              {activeMeta?.hint}
+            </p>
+          </div>
+        </main>
+      )}
     </div>
   );
 }
