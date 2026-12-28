@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {batAudio} from '../lib/batAudio';
+import {strutAudio} from '../lib/strutAudio';
 
 export interface DominoKeyItem {
   id: string;
@@ -76,6 +77,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
 
   useEffect(() => {
     batAudio.setEnabled(soundEnabled);
+    strutAudio.setEnabled(soundEnabled);
   }, [soundEnabled]);
 
   useEffect(() => {
@@ -115,32 +117,24 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
 
     const tLeg = window.setTimeout(() => batAudio.playSprout('legs'), 180);
 
-    // Step 1: Walk horizontally along the header line (grounded, NO midair diagonal flying!)
+    // Single smooth diagonal walk tilted along the exact slope from button -> key slip
+    // Locked to StrutLoginButton's exact 380ms cycle (190ms half-cycle footsteps!)
+    const walkDurationMs = 950;
     const tWalkX = window.setTimeout(() => {
+      strutAudio.unlock();
       setPhase('walkX');
-      requestAnimationFrame(() => setWalkStep('walkedX'));
-      [0, 210, 420, 630].forEach((ms, i) => {
-        const ts = window.setTimeout(() => batAudio.playStep(i), ms);
+      requestAnimationFrame(() => setWalkStep('landed'));
+      for (let i = 0; i < 5; i++) {
+        const ts = window.setTimeout(() => strutAudio.playStep(i), i * 190);
         timersRef.current.push(ts);
-      });
+      }
     }, 340);
-
-    // Step 2: Hop straight down off the header edge onto the first key slip
-    const tHop = window.setTimeout(() => {
-      setPhase('hopDown');
-      setWalkStep('landed');
-    }, 1120);
-
-    // Crisp landing footstep thud as feet touch the key slip
-    const tLandSound = window.setTimeout(() => {
-      batAudio.playStep(0);
-    }, 1440);
 
     const tReady = window.setTimeout(() => {
       setPhase('readyToHold');
-    }, 1480);
+    }, 340 + walkDurationMs + 40);
 
-    timersRef.current.push(tLeg, tWalkX, tHop, tLandSound, tReady);
+    timersRef.current.push(tLeg, tWalkX, tReady);
   };
 
   const triggerOverheadSmash = useCallback(() => {
@@ -239,11 +233,10 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     phase === 'charging' ||
     phase === 'smash';
   const isHolding = phase === 'charging';
-  // Slight forward lean tilted toward the target key slip (capped tasteful ±5° like StrutLoginButton)
+  // Actual slope angle from button down-left to the target key slip (negative deg tilts left side down)
+  const rawSlopeDeg = -Math.atan2(perchOffset.dy, Math.abs(perchOffset.dx) || 1) * (180 / Math.PI);
   const strideTiltDeg =
-    phase === 'walkX'
-      ? Math.max(-5, Math.min(5, -Math.atan2(perchOffset.dy, Math.abs(perchOffset.dx) || 1) * 10))
-      : 0;
+    phase === 'walkX' ? Math.max(-18, Math.min(18, rawSlopeDeg)) : 0;
 
   const posX = walkStep === 'origin' ? 0 : perchOffset.dx;
   const posY = walkStep === 'landed' ? perchOffset.dy : 0;
@@ -322,10 +315,8 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                   transform: `translate(${posX}px, ${posY}px)`,
                   transition:
                     phase === 'walkX'
-                      ? 'transform 760ms linear'
-                      : phase === 'hopDown'
-                        ? 'transform 340ms cubic-bezier(0.32, 0, 0.55, 1)'
-                        : 'transform 220ms ease-out',
+                      ? 'transform 950ms linear'
+                      : 'transform 220ms ease-out',
                 }}
               >
                 <div
@@ -333,19 +324,22 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                   style={{
                     transform: isHolding
                       ? `translateY(${crouchPx.toFixed(1)}px)`
-                      : phase === 'walkX'
-                        ? `rotate(${strideTiltDeg.toFixed(1)}deg)`
-                        : undefined,
+                      : `rotate(${strideTiltDeg.toFixed(1)}deg)`,
                     transition: isHolding
                       ? 'none'
-                      : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
-                    animation: phase === 'walkX'
-                      ? 'dominoStrutBob 360ms ease-in-out infinite'
-                      : phase === 'smash'
-                        ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
-                        : 'none',
+                      : 'transform 200ms ease-out',
                   }}
                 >
+                  <div
+                    className="relative overflow-visible"
+                    style={{
+                      animation: phase === 'walkX'
+                        ? 'dominoStrutBob 380ms ease-in-out infinite'
+                        : phase === 'smash'
+                          ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                          : 'none',
+                    }}
+                  >
                   {/* Subtle pulsing ring cue while perched & waiting for Hold */}
                   {phase === 'readyToHold' && (
                     <span
@@ -463,7 +457,14 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                         aria-hidden="true"
                         viewBox="0 0 24 24"
                         className="pointer-events-none absolute -right-[14px] top-[9px] w-[18px] h-[18px] overflow-visible"
-                        style={{color: 'var(--ink, #111113)'}}
+                        style={{
+                          color: 'var(--ink, #111113)',
+                          transformOrigin: '3px 6px',
+                          animation:
+                            phase === 'walkX'
+                              ? 'dominoArmSwing 380ms ease-in-out infinite'
+                              : 'none',
+                        }}
                       >
                         <path
                           d="M3 6 L11 10 L14 14.5"
@@ -500,7 +501,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                               : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkX'
-                              ? 'dominoRunL 360ms ease-in-out infinite'
+                              ? 'dominoRunL 380ms ease-in-out infinite'
                               : 'none',
                         }}
                       >
@@ -543,7 +544,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                               : 'transform 160ms ease-out',
                           animation:
                             phase === 'walkX'
-                              ? 'dominoRunR 360ms ease-in-out infinite'
+                              ? 'dominoRunR 380ms ease-in-out infinite'
                               : 'none',
                         }}
                       >
@@ -631,6 +632,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                       {phase === 'readyToHold' || isHolding ? 'Hold' : buttonLabel}
                     </span>
                   </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -731,9 +733,13 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
           0%, 100% { transform: rotate(28deg); }
           50% { transform: rotate(-28deg); }
         }
+        @keyframes dominoArmSwing {
+          0%, 100% { transform: rotate(-28deg); }
+          50% { transform: rotate(28deg); }
+        }
         @keyframes dominoStrutBob {
-          0%, 100% { transform: translateY(-2px) rotate(2.6deg); }
-          50% { transform: translateY(-7px) rotate(1deg); }
+          0%, 100% { transform: translateY(-2px); }
+          50% { transform: translateY(-6px); }
         }
         @keyframes dominoJumpSlam {
           0% { transform: translateY(9px); }
