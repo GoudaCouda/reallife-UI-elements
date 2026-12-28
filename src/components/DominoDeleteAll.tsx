@@ -52,6 +52,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
   const [phase, setPhase] = useState<DominoPhase>('idle');
   const [charge, setCharge] = useState(0); // 0..1 hold crouch progress
   const [dropCount, setDropCount] = useState(0); // how many keys have been knocked down
+  const [walkStarted, setWalkStarted] = useState(false); // ensures browser paints (0,0) before transitioning
   const [cardBump, setCardBump] = useState(false);
   const [perchOffset, setPerchOffset] = useState<{dx: number; dy: number}>({dx: -240, dy: 72});
 
@@ -108,19 +109,24 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     }
 
     setPhase('sprout');
+    setWalkStarted(false);
     batAudio.playSprout('arms');
 
     const tLeg = window.setTimeout(() => batAudio.playSprout('legs'), 180);
     const tWalk = window.setTimeout(() => {
       setPhase('walkToTop');
-      [0, 175, 350].forEach((ms, i) => {
+      // Defer translate target by one animation frame so CSS ALWAYS transitions smoothly (never teleports!)
+      requestAnimationFrame(() => {
+        setWalkStarted(true);
+      });
+      [0, 150, 300, 450].forEach((ms, i) => {
         const ts = window.setTimeout(() => batAudio.playStep(i), ms);
         timersRef.current.push(ts);
       });
     }, 340);
     const tReady = window.setTimeout(() => {
       setPhase('readyToHold');
-    }, 880);
+    }, 960);
 
     timersRef.current.push(tLeg, tWalk, tReady);
   };
@@ -194,6 +200,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     if (phase !== 'readyToHold') return;
     clearAll();
     setCharge(0);
+    setWalkStarted(false);
     setPhase('idle');
   };
 
@@ -201,6 +208,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     clearAll();
     setCharge(0);
     setDropCount(0);
+    setWalkStarted(false);
     setCardBump(false);
     setPhase('idle');
     onRestore?.();
@@ -212,7 +220,11 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     phase === 'readyToHold' ||
     phase === 'charging' ||
     phase === 'smash';
-  const isPerched = phase === 'walkToTop' || phase === 'readyToHold' || phase === 'charging' || phase === 'smash';
+  const isPerched =
+    (phase === 'walkToTop' && walkStarted) ||
+    phase === 'readyToHold' ||
+    phase === 'charging' ||
+    phase === 'smash';
   const isHolding = phase === 'charging';
 
   // Deep knee-bend crouch while holding -> explosive jump & slam on smash
@@ -291,7 +303,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     : 'translate(0px, 0px)',
                   transition:
                     phase === 'walkToTop'
-                      ? 'transform 520ms cubic-bezier(0.37, 0, 0.25, 1)'
+                      ? 'transform 600ms cubic-bezier(0.32, 0.02, 0.25, 1)'
                       : 'transform 220ms ease-out',
                 }}
               >
@@ -331,7 +343,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                       style={{
                         transformOrigin: '20px 36px',
                         transform: isHolding
-                          ? `translateX(-50%) translateY(${(6 - charge * 10).toFixed(1)}px) rotate(${(charge * -4).toFixed(1)}deg)`
+                          ? `translateX(-50%) translateY(${(2 - charge * 2).toFixed(1)}px) rotate(${(charge * -4).toFixed(1)}deg)`
                           : 'translateX(-50%)',
                         animation:
                           phase === 'smash'
@@ -442,7 +454,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     </>
                   )}
 
-                  {/* Centered symmetrical legs (bend knees on hold, splay outward on downward slam) */}
+                  {/* Centered symmetrical legs (run smoothly while walking, bend on hold, splay outward on slam) */}
                   {showLimbs && (
                     <svg
                       aria-hidden="true"
@@ -462,6 +474,10 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             phase === 'smash'
                               ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
                               : 'transform 160ms ease-out',
+                          animation:
+                            phase === 'walkToTop'
+                              ? 'dominoRunL 260ms ease-in-out infinite'
+                              : 'none',
                         }}
                       >
                         <path
@@ -491,6 +507,10 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             phase === 'smash'
                               ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
                               : 'transform 160ms ease-out',
+                          animation:
+                            phase === 'walkToTop'
+                              ? 'dominoRunR 260ms ease-in-out infinite'
+                              : 'none',
                         }}
                       >
                         <path
@@ -539,6 +559,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     disabled={phase === 'sprout' || phase === 'walkToTop' || phase === 'smash'}
                     className="focus-ring relative overflow-hidden inline-flex items-center justify-center px-3 h-[30px] rounded-[7px] text-[12.5px] font-medium cursor-pointer select-none touch-none whitespace-nowrap disabled:cursor-default"
                     style={{
+                      minWidth: '86px',
                       backgroundColor: 'var(--card-bg, #ffffff)',
                       border: `1px solid ${
                         isPerched || isHolding || phase === 'sprout'
@@ -658,6 +679,14 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       </div>
 
       <style>{`
+        @keyframes dominoRunL {
+          0%, 100% { transform: rotate(-28deg); }
+          50% { transform: rotate(28deg); }
+        }
+        @keyframes dominoRunR {
+          0%, 100% { transform: rotate(28deg); }
+          50% { transform: rotate(-28deg); }
+        }
         @keyframes dominoWalkSmooth {
           0%, 100% { transform: translateY(0px); }
           50% { transform: translateY(-3px); }
