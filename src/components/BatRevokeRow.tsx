@@ -246,15 +246,31 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
           ? `rotate(${(charge * 22).toFixed(1)}deg)`
           : 'rotate(12deg)';
 
-  // Pure 3D vertical-axis twist hinged on left edge (zero 2D Z-rocking):
-  // windup: rotateY(-32deg) swings right edge TOWARD the monitor screen to coil up
-  // swing:  rotateY(+42deg) whips right back through the key
+  // Pivot from the waist/hips rather than the left edge:
+  // windup: coil back (rotateY), slight forward waist hinge (rotateX), back-shoulder dip (rotateZ)
+  // swing:  whip hips through, uppercut shoulder tilt, and drive forward into the key
   const torsoTwist =
     phase === 'windup'
-      ? 'perspective(500px) rotateY(-32deg)'
+      ? 'perspective(380px) rotateY(-36deg) rotateX(12deg) rotateZ(7deg) translate(3px, 1px)'
       : phase === 'swing'
-        ? 'perspective(500px) rotateY(42deg) translateX(-8px)'
-        : 'perspective(500px) rotateY(0deg)';
+        ? 'perspective(380px) rotateY(48deg) rotateX(-8deg) rotateZ(-9deg) translate(-7px, -1px)'
+        : 'perspective(380px) rotateY(0deg) rotateX(0deg) rotateZ(0deg)';
+
+  // Front (left) leg: lifts and coils on windup, plants firmly forward on swing
+  const leftLegTransform =
+    phase === 'windup'
+      ? 'translate(2px, -4px) rotate(-18deg)'
+      : phase === 'swing'
+        ? 'translate(-3px, 0px) rotate(12deg)'
+        : 'none';
+
+  // Back (right) leg: stays planted on windup, pivots ("squishes the bug") on swing
+  const rightLegTransform =
+    phase === 'windup'
+      ? 'rotate(4deg)'
+      : phase === 'swing'
+        ? 'translate(-1px, 0px) rotate(-14deg)'
+        : 'none';
 
   return (
     <div
@@ -368,12 +384,67 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                     : 'none',
                 }}
               >
-                {/* Upper body / torso wrapper twists at the waist in 3D while legs stay planted */}
+                {/* LEGS MOVED OUTSIDE torsoTwist: planted underneath while torso twists independently */}
+                {(showLeftLeg || showRightLeg) && (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 48 22"
+                    className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-[14px] w-[48px] h-[18px] overflow-visible"
+                    style={{color: 'var(--ink, #111113)'}}
+                  >
+                    {showLeftLeg && (
+                      <g
+                        style={{
+                          transformOrigin: '16px 0px',
+                          transform: isWalking || isHolding ? undefined : leftLegTransform,
+                          transition:
+                            phase === 'windup'
+                              ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+                              : phase === 'swing'
+                                ? 'transform 75ms cubic-bezier(0.12, 0.95, 0.22, 1)'
+                                : 'transform 180ms ease-out',
+                          animation: isWalking
+                            ? 'batLegLeft 310ms ease-in-out infinite'
+                            : isHolding
+                              ? 'batLegStretch 230ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
+                              : 'none',
+                        }}
+                      >
+                        <line x1="16" y1="0" x2="16" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
+                        <line x1="11.5" y1="13" x2="17" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
+                      </g>
+                    )}
+                    {showRightLeg && (
+                      <g
+                        style={{
+                          transformOrigin: '32px 0px',
+                          transform: isWalking || isHolding ? undefined : rightLegTransform,
+                          transition:
+                            phase === 'windup'
+                              ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+                              : phase === 'swing'
+                                ? 'transform 85ms cubic-bezier(0.12, 0.95, 0.22, 1)'
+                                : 'transform 180ms ease-out',
+                          animation: isWalking
+                            ? 'batLegRight 310ms ease-in-out infinite'
+                            : isHolding
+                              ? 'batLegStretch 230ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
+                              : 'none',
+                        }}
+                      >
+                        <line x1="32" y1="0" x2="32" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
+                        <line x1="27.5" y1="13" x2="33" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
+                      </g>
+                    )}
+                  </svg>
+                )}
+
+                {/* Upper body / torso wrapper twists at the hips while legs stay planted */}
                 <span
                   className="relative inline-flex items-center justify-center h-full overflow-visible"
                   style={{
                     transformStyle: 'preserve-3d',
-                    transformOrigin: 'left center',
+                    transformOrigin: '55% 85%',
                     transform: torsoTwist,
                     transition:
                       phase === 'windup'
@@ -406,7 +477,7 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                             phase === 'windup'
                               ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
                               : phase === 'swing'
-                                ? 'transform 85ms cubic-bezier(0.12, 0.95, 0.22, 1)'
+                                ? 'transform 95ms cubic-bezier(0.12, 0.95, 0.22, 1)'
                                 : 'transform 160ms ease-out',
                         }}
                       >
@@ -468,47 +539,6 @@ export const BatRevokeRow: React.FC<BatRevokeRowProps> = ({
                         strokeLinejoin="round"
                       />
                       <circle cx="15.3" cy="15.6" r="1.9" fill="var(--ink, #111113)" />
-                    </svg>
-                  )}
-
-                  {/* Legs + tiny shoes (left stretches 3rd, right stretches 4th) */}
-                  {(showLeftLeg || showRightLeg) && (
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 48 22"
-                      className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-[14px] w-[48px] h-[18px] overflow-visible"
-                      style={{color: 'var(--ink, #111113)'}}
-                    >
-                      {showLeftLeg && (
-                        <g
-                          style={{
-                            transformOrigin: '16px 0px',
-                            animation: isWalking
-                              ? 'batLegLeft 310ms ease-in-out infinite'
-                              : isHolding
-                                ? 'batLegStretch 230ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
-                                : 'none',
-                          }}
-                        >
-                          <line x1="16" y1="0" x2="16" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
-                          <line x1="11.5" y1="13" x2="17" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
-                        </g>
-                      )}
-                      {showRightLeg && (
-                        <g
-                          style={{
-                            transformOrigin: '32px 0px',
-                            animation: isWalking
-                              ? 'batLegRight 310ms ease-in-out infinite'
-                              : isHolding
-                                ? 'batLegStretch 230ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards'
-                                : 'none',
-                          }}
-                        >
-                          <line x1="32" y1="0" x2="32" y2="12" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" />
-                          <line x1="27.5" y1="13" x2="33" y2="13" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
-                        </g>
-                      )}
                     </svg>
                   )}
 
