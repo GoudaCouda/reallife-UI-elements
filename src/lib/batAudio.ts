@@ -122,61 +122,100 @@ class BatAudioEngine {
     air.stop(now + 0.28);
   }
 
-  /** Satisfying, sharp maple baseball bat CRACK (tight, crisp, never harsh/loud). */
+  /** Satisfying, sharp maple baseball bat CRACK (sweet-spot modal synthesis). */
   public playCrack() {
     const ctx = this.ensureContext();
     if (!ctx || !this.master || !this.noiseBuffer) return;
     const now = ctx.currentTime;
 
-    // 1. Ultra-crisp high-mid maple crack transient
-    const snap = ctx.createBufferSource();
-    snap.buffer = this.noiseBuffer;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'bandpass';
-    hp.frequency.setValueAtTime(2950, now);
-    hp.Q.setValueAtTime(2.6, now);
-    const sg = ctx.createGain();
-    sg.gain.setValueAtTime(0.001, now);
-    sg.gain.linearRampToValueAtTime(0.32, now + 0.0012);
-    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
-    snap.connect(hp).connect(sg).connect(this.master);
-    snap.start(now);
-    snap.stop(now + 0.038);
+    // Gentle soft-clipper to give the crack transient real "bite"
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = Math.tanh(x * 2.4);
+    }
+    shaper.curve = curve;
+    shaper.connect(this.master);
 
-    // 2. Tight resonant wood harmonic (sweet-spot ash/maple ping without booming loudness)
-    [
-      {freq: 760, end: 420, gain: 0.19, dur: 0.052},
-      {freq: 1520, end: 880, gain: 0.12, dur: 0.036},
-      {freq: 210, end: 110, gain: 0.14, dur: 0.062},
-    ].forEach((p) => {
+    // 1. Broadband impact transient (leather compressing on maple, 0–14ms)
+    const impact = ctx.createBufferSource();
+    impact.buffer = this.noiseBuffer;
+    const impHp = ctx.createBiquadFilter();
+    impHp.type = 'highpass';
+    impHp.frequency.setValueAtTime(1100, now);
+    const impPeak = ctx.createBiquadFilter();
+    impPeak.type = 'peaking';
+    impPeak.frequency.setValueAtTime(2400, now);
+    impPeak.Q.setValueAtTime(1.5, now);
+    impPeak.gain.setValueAtTime(8, now);
+
+    const impGain = ctx.createGain();
+    impGain.gain.setValueAtTime(0.001, now);
+    impGain.gain.linearRampToValueAtTime(0.55, now + 0.0008);
+    impGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+
+    impact.connect(impHp).connect(impPeak).connect(impGain).connect(shaper);
+    impact.start(now);
+    impact.stop(now + 0.024);
+
+    // 2. Fixed inharmonic wood modes (NO pitch drop — this is what sells "maple")
+    const woodModes = [
+      {freq: 280, gain: 0.16, dur: 0.038}, // dense barrel thump
+      {freq: 1160, gain: 0.24, dur: 0.032}, // hollow wooden "knock"
+      {freq: 2380, gain: 0.22, dur: 0.022}, // sweet-spot maple crack
+      {freq: 3720, gain: 0.11, dur: 0.014}, // crisp surface snap
+    ];
+
+    woodModes.forEach((m) => {
       const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(p.freq, now);
-      osc.frequency.exponentialRampToValueAtTime(p.end, now + p.dur);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(m.freq, now);
+
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(p.gain, now + 0.0018);
-      g.gain.exponentialRampToValueAtTime(0.001, now + p.dur + 0.012);
-      osc.connect(g).connect(this.master!);
+      g.gain.linearRampToValueAtTime(m.gain, now + 0.001);
+      g.gain.exponentialRampToValueAtTime(0.001, now + m.dur);
+
+      osc.connect(g).connect(shaper);
       osc.start(now);
-      osc.stop(now + p.dur + 0.02);
+      osc.stop(now + m.dur + 0.01);
     });
 
-    // 3. Soft quick air whistle as the key spins away
+    // 3. Resonant wood body burst (filtered noise for natural grain)
+    const grain = ctx.createBufferSource();
+    grain.buffer = this.noiseBuffer;
+    const gbp = ctx.createBiquadFilter();
+    gbp.type = 'bandpass';
+    gbp.frequency.setValueAtTime(1650, now);
+    gbp.Q.setValueAtTime(4.5, now);
+
+    const gg = ctx.createGain();
+    gg.gain.setValueAtTime(0.001, now);
+    gg.gain.linearRampToValueAtTime(0.28, now + 0.0015);
+    gg.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+
+    grain.connect(gbp).connect(gg).connect(shaper);
+    grain.start(now);
+    grain.stop(now + 0.05);
+
+    // 4. Soft quick air whistle as the key spins away (slightly delayed so it doesn't mask the crack)
     const fly = ctx.createBufferSource();
     fly.buffer = this.noiseBuffer;
     const fbp = ctx.createBiquadFilter();
     fbp.type = 'bandpass';
-    fbp.frequency.setValueAtTime(1750, now + 0.018);
-    fbp.frequency.exponentialRampToValueAtTime(720, now + 0.28);
-    fbp.Q.setValueAtTime(1.4, now + 0.018);
+    fbp.frequency.setValueAtTime(1750, now + 0.026);
+    fbp.frequency.exponentialRampToValueAtTime(720, now + 0.29);
+    fbp.Q.setValueAtTime(1.4, now + 0.026);
+
     const fg = ctx.createGain();
-    fg.gain.setValueAtTime(0.001, now + 0.018);
-    fg.gain.linearRampToValueAtTime(0.095, now + 0.042);
-    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    fg.gain.setValueAtTime(0.001, now + 0.026);
+    fg.gain.linearRampToValueAtTime(0.09, now + 0.05);
+    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
+
     fly.connect(fbp).connect(fg).connect(this.master);
-    fly.start(now + 0.018);
-    fly.stop(now + 0.32);
+    fly.start(now + 0.026);
+    fly.stop(now + 0.33);
   }
 
   /** Soft subtle click when the button returns home and tucks its bat away. */
