@@ -25,7 +25,8 @@ export interface DominoDeleteAllProps {
 type DominoPhase =
   | 'idle'
   | 'sprout'
-  | 'walkToTop'
+  | 'walkX'
+  | 'hopDown'
   | 'readyToHold'
   | 'charging'
   | 'smash'
@@ -52,7 +53,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
   const [phase, setPhase] = useState<DominoPhase>('idle');
   const [charge, setCharge] = useState(0); // 0..1 hold crouch progress
   const [dropCount, setDropCount] = useState(0); // how many keys have been knocked down
-  const [walkStarted, setWalkStarted] = useState(false); // ensures browser paints (0,0) before transitioning
+  const [walkStep, setWalkStep] = useState<'origin' | 'walkedX' | 'landed'>('origin');
   const [cardBump, setCardBump] = useState(false);
   const [perchOffset, setPerchOffset] = useState<{dx: number; dy: number}>({dx: -240, dy: 72});
 
@@ -109,26 +110,37 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     }
 
     setPhase('sprout');
-    setWalkStarted(false);
+    setWalkStep('origin');
     batAudio.playSprout('arms');
 
     const tLeg = window.setTimeout(() => batAudio.playSprout('legs'), 180);
-    const tWalk = window.setTimeout(() => {
-      setPhase('walkToTop');
-      // Defer translate target by one animation frame so CSS ALWAYS transitions smoothly
-      requestAnimationFrame(() => {
-        setWalkStarted(true);
-      });
-      [0, 230, 460, 690, 920].forEach((ms, i) => {
+
+    // Step 1: Walk horizontally along the header line (grounded, NO midair diagonal flying!)
+    const tWalkX = window.setTimeout(() => {
+      setPhase('walkX');
+      requestAnimationFrame(() => setWalkStep('walkedX'));
+      [0, 210, 420, 630].forEach((ms, i) => {
         const ts = window.setTimeout(() => batAudio.playStep(i), ms);
         timersRef.current.push(ts);
       });
     }, 340);
+
+    // Step 2: Hop straight down off the header edge onto the first key slip
+    const tHop = window.setTimeout(() => {
+      setPhase('hopDown');
+      setWalkStep('landed');
+    }, 1120);
+
+    // Crisp landing footstep thud as feet touch the key slip
+    const tLandSound = window.setTimeout(() => {
+      batAudio.playStep(0);
+    }, 1440);
+
     const tReady = window.setTimeout(() => {
       setPhase('readyToHold');
-    }, 1520);
+    }, 1480);
 
-    timersRef.current.push(tLeg, tWalk, tReady);
+    timersRef.current.push(tLeg, tWalkX, tHop, tLandSound, tReady);
   };
 
   const triggerOverheadSmash = useCallback(() => {
@@ -200,7 +212,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     if (phase !== 'readyToHold') return;
     clearAll();
     setCharge(0);
-    setWalkStarted(false);
+    setWalkStep('origin');
     setPhase('idle');
   };
 
@@ -208,7 +220,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     clearAll();
     setCharge(0);
     setDropCount(0);
-    setWalkStarted(false);
+    setWalkStep('origin');
     setCardBump(false);
     setPhase('idle');
     onRestore?.();
@@ -216,16 +228,21 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
 
   const showLimbs =
     phase === 'sprout' ||
-    phase === 'walkToTop' ||
+    phase === 'walkX' ||
+    phase === 'hopDown' ||
     phase === 'readyToHold' ||
     phase === 'charging' ||
     phase === 'smash';
   const isPerched =
-    (phase === 'walkToTop' && walkStarted) ||
+    phase === 'hopDown' ||
     phase === 'readyToHold' ||
     phase === 'charging' ||
     phase === 'smash';
   const isHolding = phase === 'charging';
+  const isWalkingX = phase === 'walkX';
+
+  const posX = walkStep === 'origin' ? 0 : perchOffset.dx;
+  const posY = walkStep === 'landed' ? perchOffset.dy : 0;
 
   // Deep knee-bend crouch while holding -> explosive jump & slam on smash
   const crouchPx = isHolding ? charge * 9 : 0;
@@ -298,13 +315,13 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
               <div
                 className="relative z-30 overflow-visible"
                 style={{
-                  transform: isPerched
-                    ? `translate(${perchOffset.dx}px, ${perchOffset.dy}px)`
-                    : 'translate(0px, 0px)',
+                  transform: `translate(${posX}px, ${posY}px)`,
                   transition:
-                    phase === 'walkToTop'
-                      ? 'transform 1150ms cubic-bezier(0.35, 0, 0.25, 1)'
-                      : 'transform 220ms ease-out',
+                    phase === 'walkX'
+                      ? 'transform 760ms linear'
+                      : phase === 'hopDown'
+                        ? 'transform 340ms cubic-bezier(0.32, 0, 0.55, 1)'
+                        : 'transform 220ms ease-out',
                 }}
               >
                 <div
@@ -314,12 +331,11 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     transition: isHolding
                       ? 'none'
                       : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
-                    animation:
-                      phase === 'walkToTop'
-                        ? 'dominoWalkSmooth 380ms ease-in-out infinite'
-                        : phase === 'smash'
-                          ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
-                          : 'none',
+                    animation: isWalkingX
+                      ? 'dominoWalkSmooth 360ms ease-in-out infinite'
+                      : phase === 'smash'
+                        ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                        : 'none',
                   }}
                 >
                   {/* Subtle pulsing ring cue while perched & waiting for Hold */}
@@ -474,10 +490,9 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             phase === 'smash'
                               ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
                               : 'transform 160ms ease-out',
-                          animation:
-                            phase === 'walkToTop'
-                              ? 'dominoRunL 380ms ease-in-out infinite'
-                              : 'none',
+                          animation: isWalkingX
+                            ? 'dominoRunL 360ms ease-in-out infinite'
+                            : 'none',
                         }}
                       >
                         <path
@@ -507,10 +522,9 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             phase === 'smash'
                               ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
                               : 'transform 160ms ease-out',
-                          animation:
-                            phase === 'walkToTop'
-                              ? 'dominoRunR 380ms ease-in-out infinite'
-                              : 'none',
+                          animation: isWalkingX
+                            ? 'dominoRunR 360ms ease-in-out infinite'
+                            : 'none',
                         }}
                       >
                         <path
@@ -556,7 +570,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                     onKeyUp={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') handleHoldCancel();
                     }}
-                    disabled={phase === 'sprout' || phase === 'walkToTop' || phase === 'smash'}
+                    disabled={phase === 'sprout' || phase === 'walkX' || phase === 'hopDown' || phase === 'smash'}
                     className="focus-ring relative overflow-hidden inline-flex items-center justify-center px-3 h-[30px] rounded-[7px] text-[12.5px] font-medium cursor-pointer select-none touch-none whitespace-nowrap disabled:cursor-default"
                     style={{
                       minWidth: '86px',
