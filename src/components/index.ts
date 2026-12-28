@@ -71,6 +71,13 @@ export {
 } from './StrutLoginButton';
 
 export {
+  ComboCodeInput,
+  type ComboCodeInputHandle,
+  type ComboCodeInputProps,
+  type ComboCodePhase,
+} from './ComboCodeInput';
+
+export {
   StructuralBridge,
   DROP_STAGES,
   type DropStageInfo,

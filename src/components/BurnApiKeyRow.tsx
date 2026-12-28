@@ -88,7 +88,6 @@ export const BurnApiKeyRow: React.FC<BurnApiKeyRowProps> = ({
   const rowRef = useRef<HTMLDivElement | null>(null);
   const slipRef = useRef<HTMLDivElement | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
-  const filterIdRef = useRef(`burn-${Math.random().toString(36).slice(2, 9)}`);
   const rafRef = useRef<number | null>(null);
   const clearTimerRef = useRef<number | null>(null);
   const charFallTimerRef = useRef<number | null>(null);
@@ -352,7 +351,12 @@ export const BurnApiKeyRow: React.FC<BurnApiKeyRowProps> = ({
   const burnR = progress * maxR;
   const cx = slipSize.w - 2;
   const cy = slipSize.h - 2;
-  const uid = filterIdRef.current;
+
+  // Pure GPU-composited CSS radial-gradient mask (60fps on iOS Safari, true transparency on any background)
+  const holeR = Math.max(0, burnR);
+  const burnMask = isBurning
+    ? `radial-gradient(circle at ${cx}px ${cy}px, transparent ${Math.max(0, holeR - 1).toFixed(1)}px, #000 ${(holeR + 1.5).toFixed(1)}px)`
+    : undefined;
 
   // Compute arched ember projectile coordinates with distance-scaled arc lift
   const midX = (sparkPath.sx + sparkPath.ex) / 2;
@@ -411,7 +415,7 @@ export const BurnApiKeyRow: React.FC<BurnApiKeyRowProps> = ({
               Key permanently revoked
             </div>
 
-            {/* Burnable key slip with true-transparency organic corner-burn mask */}
+            {/* Burnable key slip with GPU-smooth radial corner-burn mask (works cleanly on iOS Safari) */}
             {!isRevoked && (
               <div className="relative inline-flex items-center h-full max-w-full overflow-visible">
                 <div
@@ -421,8 +425,8 @@ export const BurnApiKeyRow: React.FC<BurnApiKeyRowProps> = ({
                     backgroundColor: 'var(--card-bg, #ffffff)',
                     border: '1px solid var(--card-border, rgba(17, 17, 19, 0.08))',
                     color: 'var(--ink, #111113)',
-                    WebkitMaskImage: isBurning ? `url(#${uid}-cut)` : undefined,
-                    maskImage: isBurning ? `url(#${uid}-cut)` : undefined,
+                    WebkitMaskImage: burnMask,
+                    maskImage: burnMask,
                   }}
                 >
                   <span className="truncate">{maskedKey}</span>
@@ -441,119 +445,16 @@ export const BurnApiKeyRow: React.FC<BurnApiKeyRowProps> = ({
                   />
                 )}
 
-                {/* Procedural organic SVG burn overlay synced pixel-for-pixel to the slip */}
+                {/* Pure CSS GPU-composited toasted halo + char rim + glowing ember arc (zero SVG filter lag) */}
                 {isBurning && (
-                  <svg
+                  <div
                     aria-hidden="true"
-                    viewBox={`0 0 ${slipSize.w} ${slipSize.h}`}
-                    className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
-                  >
-                    <defs>
-                      {/* Smooth low-frequency organic turbulence for natural paper scallop */}
-                      <filter id={`${uid}-warp`} x="-30%" y="-30%" width="160%" height="160%">
-                        <feTurbulence
-                          type="fractalNoise"
-                          baseFrequency="0.065 0.095"
-                          numOctaves="2"
-                          seed="7"
-                          result="noise"
-                        />
-                        <feDisplacementMap
-                          in="SourceGraphic"
-                          in2="noise"
-                          scale="11"
-                          xChannelSelector="R"
-                          yChannelSelector="G"
-                        />
-                      </filter>
-
-                      {/* Soft ember glow bloom */}
-                      <filter id={`${uid}-glow`} x="-25%" y="-25%" width="150%" height="150%">
-                        <feGaussianBlur stdDeviation="1.8" result="blur" />
-                        <feMerge>
-                          <feMergeNode in="blur" />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
-
-                      {/* Mask that paints over consumed paper with row background so it dissolves cleanly */}
-                      <clipPath id={`${uid}-slip-clip`}>
-                        <rect x="0" y="0" width={slipSize.w} height={slipSize.h} rx="6" ry="6" />
-                      </clipPath>
-
-                      {/* True-transparency cutout mask applied directly to the slip element */}
-                      <mask id={`${uid}-cut`} maskUnits="userSpaceOnUse" x="0" y="0" width={slipSize.w} height={slipSize.h}>
-                        <rect x="0" y="0" width={slipSize.w} height={slipSize.h} fill="white" />
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={Math.max(0, burnR - 0.5)}
-                          fill="black"
-                          filter={`url(#${uid}-warp)`}
-                        />
-                      </mask>
-
-                      {/* Ring mask: keeps only the char + ember right along the organic burn rim */}
-                      <mask id={`${uid}-rim`}>
-                        <rect x="-12" y="-12" width={slipSize.w + 24} height={slipSize.h + 24} fill="white" />
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={Math.max(0, burnR - 1.5)}
-                          fill="black"
-                          filter={`url(#${uid}-warp)`}
-                        />
-                      </mask>
-                    </defs>
-
-                    <g clipPath={`url(#${uid}-slip-clip)`}>
-                      {/* Toasted warm heat halo ahead of the ember */}
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={burnR + 9}
-                        fill="none"
-                        stroke="rgba(164, 92, 42, 0.22)"
-                        strokeWidth="12"
-                        filter={`url(#${uid}-warp)`}
-                        mask={`url(#${uid}-rim)`}
-                      />
-
-                      {/* Subtle dark charred paper edge */}
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={burnR + 2.4}
-                        fill="none"
-                        stroke="rgba(34, 24, 20, 0.78)"
-                        strokeWidth="5.2"
-                        filter={`url(#${uid}-warp)`}
-                        mask={`url(#${uid}-rim)`}
-                      />
-
-                      {/* Razor-thin glowing organic ember rim */}
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={burnR}
-                        fill="none"
-                        stroke="#e03c14"
-                        strokeWidth="2.1"
-                        filter={`url(#${uid}-warp) url(#${uid}-glow)`}
-                        style={{opacity: Math.max(0, 1 - Math.max(0, progress - 0.85) * 6.5)}}
-                      />
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={burnR}
-                        fill="none"
-                        stroke="#ffe09e"
-                        strokeWidth="0.85"
-                        filter={`url(#${uid}-warp)`}
-                        style={{opacity: Math.max(0, 0.92 - Math.max(0, progress - 0.85) * 6.5)}}
-                      />
-                    </g>
-                  </svg>
+                    className="pointer-events-none absolute inset-0 rounded-[6px] overflow-hidden"
+                    style={{
+                      opacity: Math.max(0, 1 - Math.max(0, progress - 0.88) * 8),
+                      background: `radial-gradient(circle at ${cx}px ${cy}px, transparent ${Math.max(0, holeR - 1.2).toFixed(1)}px, rgba(255,230,170,0.92) ${Math.max(0, holeR - 0.2).toFixed(1)}px, #e03c14 ${(holeR + 1.4).toFixed(1)}px, rgba(36,24,19,0.78) ${(holeR + 4.2).toFixed(1)}px, rgba(164,92,42,0.22) ${(holeR + 10).toFixed(1)}px, transparent ${(holeR + 18).toFixed(1)}px)`,
+                    }}
+                  />
                 )}
 
                 {/* Ember glow rim ends inside !isRevoked */}
