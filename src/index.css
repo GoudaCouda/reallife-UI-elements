@@ -1,0 +1,257 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --page-bg: #f6f6f7;
+  --card-bg: #ffffff;
+  --card-border: rgba(17, 17, 19, 0.08);
+  --card-shadow: 0 1px 2px rgba(17, 17, 19, 0.04), 0 12px 32px -12px rgba(17, 17, 19, 0.07);
+  --ink: #111113;
+  --ink-muted: #666870;
+  --ink-subtle: #8c8e96;
+  --line: rgba(17, 17, 19, 0.14);
+  --accent: #e03c14;
+  --switcher-bg: rgba(17, 17, 19, 0.055);
+  --switcher-shadow: inset 0 1px 2px rgba(17, 17, 19, 0.06);
+  --switcher-active: #ffffff;
+  --switcher-active-shadow: 0 1px 2px rgba(17, 17, 19, 0.08), 0 0 0 0.5px rgba(17, 17, 19, 0.04);
+  --input-bg: #ffffff;
+  --primary-btn-bg: #111113;
+  --primary-btn-ink: #ffffff;
+  --row-bg: #f8f8fa;
+  --row-border: rgba(17, 17, 19, 0.07);
+}
+
+.dark {
+  --page-bg: #0c0d10;
+  --card-bg: #14161b;
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 42px -16px rgba(0, 0, 0, 0.72);
+  --ink: #f1f2f5;
+  --ink-muted: #9a9ea8;
+  --ink-subtle: #6e727c;
+  --line: rgba(255, 255, 255, 0.14);
+  --switcher-bg: rgba(255, 255, 255, 0.06);
+  --switcher-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  --switcher-active: #22252d;
+  --switcher-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --input-bg: #0f1115;
+  --primary-btn-bg: #f1f2f5;
+  --primary-btn-ink: #111113;
+  --row-bg: #1b1e25;
+  --row-border: rgba(255, 255, 255, 0.07);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: var(--page-bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* === Circuit-Breaker Blackout & Staggered Emergency Generator Power-On === */
+@keyframes blackoutDrop {
+  0% { opacity: 0; }
+  6% { opacity: 0.97; }
+  48% { opacity: 0.95; }
+  72% { opacity: 0.34; }
+  82% { opacity: 0.54; }
+  100% { opacity: 0; }
+}
+
+@keyframes genWakeFast {
+  0%, 34% { opacity: 0; }
+  40% { opacity: 0.72; }
+  46% { opacity: 0.25; }
+  56%, 100% { opacity: 1; }
+}
+
+@keyframes genWakeEarly {
+  0%, 44% { opacity: 0; }
+  50% { opacity: 0.58; }
+  57% { opacity: 0.16; }
+  68% { opacity: 0.92; }
+  75%, 100% { opacity: 1; }
+}
+
+@keyframes genWakeMid {
+  0%, 56% { opacity: 0; }
+  62% { opacity: 0.45; }
+  69% { opacity: 0.1; }
+  79% { opacity: 0.88; }
+  86%, 100% { opacity: 1; }
+}
+
+@keyframes genWakeLate {
+  0%, 68% { opacity: 0; }
+  74% { opacity: 0.42; }
+  80% { opacity: 0.12; }
+  88% { opacity: 0.85; }
+  93% { opacity: 0.65; }
+  100% { opacity: 1; }
+}
+
+@keyframes genWakeSlowest {
+  0%, 78% { opacity: 0; }
+  84% { opacity: 0.5; }
+  89% { opacity: 0.18; }
+  95% { opacity: 0.95; }
+  100% { opacity: 1; }
+}
+
+/* === Mains Power-Up Slower Multi-Speed Wake-Up (some immediate, others slower!) === */
+@keyframes mainsWakeFast {
+  0% { opacity: 0.5; }
+  12% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+@keyframes mainsWakeEarly {
+  0% { opacity: 0.14; }
+  14% { opacity: 0.78; }
+  22% { opacity: 0.28; }
+  34% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+@keyframes mainsWakeMid {
+  0%, 18% { opacity: 0.08; }
+  28% { opacity: 0.64; }
+  36% { opacity: 0.18; }
+  48% { opacity: 0.92; }
+  56% { opacity: 0.52; }
+  66%, 100% { opacity: 1; }
+}
+
+@keyframes mainsWakeLate {
+  0%, 38% { opacity: 0.06; }
+  48% { opacity: 0.54; }
+  56% { opacity: 0.14; }
+  66% { opacity: 0.84; }
+  74% { opacity: 0.48; }
+  84%, 100% { opacity: 1; }
+}
+
+@keyframes mainsWakeSlowest {
+  0%, 56% { opacity: 0.04; }
+  66% { opacity: 0.48; }
+  74% { opacity: 0.12; }
+  84% { opacity: 0.88; }
+  90% { opacity: 0.62; }
+  100% { opacity: 1; }
+}
+
+.power-blackout-overlay {
+  animation: blackoutDrop 1280ms linear forwards;
+}
+
+.power-phase-gen .power-fast {
+  animation: genWakeFast 1520ms linear forwards;
+}
+.power-phase-gen .power-early {
+  animation: genWakeEarly 1520ms linear forwards;
+}
+.power-phase-gen .power-mid {
+  animation: genWakeMid 1520ms linear forwards;
+}
+.power-phase-gen .power-late {
+  animation: genWakeLate 1520ms linear forwards;
+}
+.power-phase-gen .power-slowest {
+  animation: genWakeSlowest 1520ms linear forwards;
+}
+
+.power-phase-mains .power-fast {
+  animation: mainsWakeFast 1450ms linear forwards;
+}
+.power-phase-mains .power-early {
+  animation: mainsWakeEarly 1450ms linear forwards;
+}
+.power-phase-mains .power-mid {
+  animation: mainsWakeMid 1450ms linear forwards;
+}
+.power-phase-mains .power-late {
+  animation: mainsWakeLate 1450ms linear forwards;
+}
+.power-phase-mains .power-slowest {
+  animation: mainsWakeSlowest 1450ms linear forwards;
+}
+
+/* Soft dark-mode adaptation for inner text & inputs inside studio cards */
+.dark .studio-card input:not([type='checkbox']):not([type='file']) {
+  background-color: var(--input-bg) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+.dark .studio-card input::placeholder {
+  color: #5c606a !important;
+}
+.dark .studio-card h1,
+.dark .studio-card label,
+.dark .studio-card label button,
+.dark .studio-card button.dark-invert-text {
+  color: var(--ink) !important;
+}
+.dark .studio-card [role="checkbox"]:not([aria-checked="true"]) {
+  background-color: var(--input-bg) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+.dark .studio-card button[type="submit"]:not(:disabled):not([style*="0f766e"]) {
+  background-color: #f1f2f5 !important;
+  color: #111113 !important;
+}
+
+@keyframes nextPageIn {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes windowSceneryScroll {
+  from { transform: translateX(0%); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes springStrainShake {
+  0%, 100% { transform: translate(0px, 0px); }
+  20% { transform: translate(-1.1px, 0.4px); }
+  40% { transform: translate(1.05px, -0.4px); }
+  60% { transform: translate(-1.15px, 0.3px); }
+  80% { transform: translate(0.95px, -0.3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+  .power-blackout-overlay,
+  .power-phase-gen .power-fast,
+  .power-phase-gen .power-early,
+  .power-phase-gen .power-mid,
+  .power-phase-gen .power-late,
+  .power-phase-gen .power-slowest,
+  .power-phase-mains .power-fast,
+  .power-phase-mains .power-early,
+  .power-phase-mains .power-mid,
+  .power-phase-mains .power-late,
+  .power-phase-mains .power-slowest {
+    animation: none !important;
+  }
+}
