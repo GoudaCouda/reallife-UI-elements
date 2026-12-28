@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {ArrowLeft, Volume2, VolumeX} from 'lucide-react';
+import {ArrowLeft, ArrowRight, Volume2, VolumeX} from 'lucide-react';
 import {
   DEMO_CATEGORIES,
   DEMO_REGISTRY,
@@ -106,6 +106,13 @@ export default function App() {
   };
 
   const activeMeta = activeTab ? getDemoMeta(activeTab) : null;
+  const activeIndex = activeTab ? DEMO_REGISTRY.findIndex((d) => d.id === activeTab) : -1;
+
+  const stepDemo = (delta: -1 | 1) => {
+    if (activeIndex < 0) return;
+    const nextIdx = (activeIndex + delta + DEMO_REGISTRY.length) % DEMO_REGISTRY.length;
+    openDemo(DEMO_REGISTRY[nextIdx].id);
+  };
 
   const renderActiveDemo = (tab: DemoTab) => {
     switch (tab) {
@@ -285,6 +292,42 @@ export default function App() {
             >
               {activeMeta?.hint}
             </p>
+
+            {/* Quiet Previous / Next navigation beneath the focused control */}
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => stepDemo(-1)}
+                className="focus-ring inline-flex items-center gap-1.5 px-3 h-[30px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: 'var(--switcher-bg)',
+                  color: 'var(--ink-muted)',
+                  border: '1px solid var(--card-border)',
+                }}
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+              <span
+                className="px-1 text-[11.5px] font-mono tabular-nums select-none"
+                style={{color: 'var(--ink-subtle)'}}
+              >
+                {activeIndex + 1} / {DEMO_REGISTRY.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => stepDemo(1)}
+                className="focus-ring inline-flex items-center gap-1.5 px-3 h-[30px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: 'var(--switcher-bg)',
+                  color: 'var(--ink-muted)',
+                  border: '1px solid var(--card-border)',
+                }}
+              >
+                <span>Next</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </main>
       )}

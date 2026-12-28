@@ -19,9 +19,10 @@ export type DemoCategoryId = 'auth' | 'destructive' | 'system' | 'micro';
 
 export interface DemoMeta {
   id: DemoTab;
+  /** Primary title shown on the gallery tile (everyday action, or variant name when grouped under one action). */
   label: string;
   category: DemoCategoryId;
-  /** Ultra-short 3-5 word cue shown on the gallery index tile. */
+  /** Short cue shown underneath the title. */
   cue: string;
   /** One-line hint describing the physical gesture on the stage view. */
   hint: string;
@@ -36,7 +37,7 @@ export interface DemoCategory {
 
 export const DEMO_CATEGORIES: DemoCategory[] = [
   {id: 'auth', label: 'Auth & Identity'},
-  {id: 'destructive', label: 'Destructive'},
+  {id: 'destructive', label: 'Delete / Revoke'},
   {id: 'system', label: 'System & Controls'},
   {id: 'micro', label: 'Micro / Everyday'},
 ];
@@ -45,54 +46,54 @@ export const DEMO_REGISTRY: DemoMeta[] = [
   // Auth & Identity
   {
     id: 'login',
-    label: 'Strut',
+    label: 'Login',
     category: 'auth',
-    cue: 'Login button walks off-screen',
+    cue: 'Strut · walks off-screen',
     hint: 'Click Log in to sprout limbs and strut off to the next page.',
   },
   {
     id: '2fa',
-    label: 'Tumbler',
+    label: '2FA Code',
     category: 'auth',
-    cue: '6-digit 2FA resets to 0',
+    cue: 'Tumbler · resets to all 0s',
     hint: 'Enter any 6 digits to roll the tumblers back to 0 and unlock.',
   },
   {
     id: 'password',
-    label: 'Bridge',
+    label: 'Password',
     category: 'auth',
-    cue: 'Drop-weight password test',
+    cue: 'Bridge · drop-weight test',
     hint: 'Type a password and submit to drop escalating weights on the bridge.',
   },
   {
     id: 'logout',
-    label: 'Getaway',
+    label: 'Logout',
     category: 'auth',
-    cue: 'Logout exit door',
+    cue: 'Getaway · exit door',
     hint: 'Click Log out to swing the door open and make a getaway.',
     wide: true,
   },
   {
     id: 'sign',
-    label: 'Sign & Seal',
+    label: 'Sign',
     category: 'auth',
-    cue: 'Pen signature contract',
+    cue: 'Sign & Seal · contract pen',
     hint: 'Sign on the dotted line and watch the seal lock in.',
   },
 
-  // Destructive
+  // Delete / Revoke (3 variations)
   {
     id: 'delete',
     label: 'Safety Guard',
     category: 'destructive',
-    cue: 'Two-step guarded delete',
+    cue: 'Two-step flip cover delete',
     hint: 'Flip open the safety guard before confirming deletion.',
   },
   {
     id: 'revoke',
     label: 'Ember',
     category: 'destructive',
-    cue: 'Hold to fire & burn API key',
+    cue: 'Fires first letter & burns key',
     hint: 'Hold Revoke to fire the first letter and burn the key away.',
     wide: true,
   },
@@ -108,32 +109,32 @@ export const DEMO_REGISTRY: DemoMeta[] = [
   // System & Controls
   {
     id: 'theme',
-    label: 'Circuit Breaker',
+    label: 'Theme Switch',
     category: 'system',
-    cue: 'Blackout theme switch',
+    cue: 'Circuit breaker blackout',
     hint: 'Pull the circuit breaker to cut power and switch themes.',
     wide: true,
   },
   {
     id: 'mute',
-    label: 'Acoustic Dome',
+    label: 'Mute',
     category: 'system',
-    cue: 'Covers bell to mute pings',
+    cue: 'Acoustic dome over bell',
     hint: 'Drop the acoustic dome over the bell to silence pings completely.',
     wide: true,
   },
   {
     id: 'upload',
-    label: 'Counterweight',
+    label: 'File Upload',
     category: 'system',
-    cue: 'Balance-scale file upload',
+    cue: 'Counterweight balance scale',
     hint: 'Drop a file onto the counterweight scale to test its weight.',
   },
   {
     id: 'time',
-    label: 'Plot Clock',
+    label: 'Time Picker',
     category: 'system',
-    cue: 'Mechanical time dial',
+    cue: 'Mechanical plot clock',
     hint: 'Dial the time with the mechanical plot clock.',
     wide: true,
   },
@@ -141,15 +142,15 @@ export const DEMO_REGISTRY: DemoMeta[] = [
   // Micro / Everyday
   {
     id: 'copy',
-    label: 'Perforation',
+    label: 'Copy',
     category: 'micro',
-    cue: 'Tear-off copy slip',
+    cue: 'Perforated tear-off slip',
     hint: 'Click to tear off a perforated slip — best saved for rare copies.',
     wide: true,
   },
   {
     id: 'open',
-    label: 'Liftoff',
+    label: 'Open Link',
     category: 'micro',
     cue: 'Rocket external-link arrow',
     hint: 'Click the external-link arrow to launch it out of its frame.',
@@ -157,9 +158,9 @@ export const DEMO_REGISTRY: DemoMeta[] = [
   },
   {
     id: 'refresh',
-    label: 'Plunger',
+    label: 'Refresh',
     category: 'micro',
-    cue: 'Spring pull refresh',
+    cue: 'Spring pull plunger',
     hint: 'Click or pull the spring plunger straight down to refresh.',
     wide: true,
   },
