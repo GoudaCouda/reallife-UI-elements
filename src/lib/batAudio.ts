@@ -122,49 +122,50 @@ class BatAudioEngine {
     air.stop(now + 0.28);
   }
 
-  /** Dry, punchy wooden baseball bat CRACK (firecracker snap + damped wood body). */
+  /** Dry, punchy home-run wooden baseball bat CRACK (firecracker snap + damped wood body). */
   public playCrack() {
     const ctx = this.ensureContext();
     if (!ctx || !this.master || !this.noiseBuffer) return;
     const now = ctx.currentTime;
 
-    // Soft-clipper for crisp snap without harsh digital clipping
+    // Soft-clipper driven harder for big home-run crack snap without harsh digital clipping
     const shaper = ctx.createWaveShaper();
     const curve = new Float32Array(256);
     for (let i = 0; i < 256; i++) {
       const x = (i * 2) / 256 - 1;
-      curve[i] = Math.tanh(x * 3.0);
+      curve[i] = Math.tanh(x * 3.6);
     }
     shaper.curve = curve;
     shaper.connect(this.master);
 
-    // 1. Broadband "CRACK" transient (the ball snapping off the barrel: 0–12ms)
+    // 1. Intense firecracker "CRACK" transient (ball exploding off the sweet spot: 0–18ms)
     const crack = ctx.createBufferSource();
     crack.buffer = this.noiseBuffer;
     const crackBp = ctx.createBiquadFilter();
     crackBp.type = 'bandpass';
-    crackBp.frequency.setValueAtTime(1450, now);
-    crackBp.Q.setValueAtTime(0.75, now); // wide Q = dry snap, not metallic whistle
+    crackBp.frequency.setValueAtTime(1480 * (0.97 + Math.random() * 0.06), now);
+    crackBp.Q.setValueAtTime(0.62, now); // wide Q = big dry firecracker snap
 
     const crackGain = ctx.createGain();
     crackGain.gain.setValueAtTime(0.001, now);
-    crackGain.gain.linearRampToValueAtTime(0.85, now + 0.0006);
-    crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+    crackGain.gain.linearRampToValueAtTime(1.0, now + 0.0005);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.021);
 
     crack.connect(crackBp).connect(crackGain).connect(shaper);
     crack.start(now);
-    crack.stop(now + 0.02);
+    crack.stop(now + 0.026);
 
-    // 2. Dense, heavily damped wood "thwack" (low-mid body, NO high ceramic ring)
+    // 2. Dense, heavily damped wood "thwack" with per-mode micro-randomization
     const jitter = 0.96 + Math.random() * 0.08;
     [
-      {freq: 195 * jitter, gain: 0.34, dur: 0.028}, // solid barrel mass
-      {freq: 580 * jitter, gain: 0.3, dur: 0.018}, // dense maple knock
-      {freq: 940 * jitter, gain: 0.16, dur: 0.011}, // quick wood bite
+      {freq: 195 * jitter, gain: 0.38, dur: 0.032}, // solid barrel mass
+      {freq: 580 * jitter, gain: 0.33, dur: 0.02}, // dense maple knock
+      {freq: 940 * jitter, gain: 0.18, dur: 0.012}, // quick wood bite
     ].forEach((m) => {
       const osc = ctx.createOscillator();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(m.freq, now);
+      const modeFreq = m.freq * (0.97 + Math.random() * 0.06);
+      osc.frequency.setValueAtTime(modeFreq, now);
 
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, now);
@@ -176,40 +177,53 @@ class BatAudioEngine {
       osc.stop(now + m.dur + 0.008);
     });
 
-    // 3. Subtle 22ms "open air" slapback (sells the crack in space)
+    // 3. Tight low barrel punch for home-run weight
+    const punch = ctx.createOscillator();
+    punch.type = 'sine';
+    punch.frequency.setValueAtTime(118 * jitter, now);
+    punch.frequency.exponentialRampToValueAtTime(48, now + 0.052);
+    const punchG = ctx.createGain();
+    punchG.gain.setValueAtTime(0.001, now);
+    punchG.gain.linearRampToValueAtTime(0.24, now + 0.002);
+    punchG.gain.exponentialRampToValueAtTime(0.001, now + 0.058);
+    punch.connect(punchG).connect(this.master);
+    punch.start(now);
+    punch.stop(now + 0.065);
+
+    // 4. Open-stadium slapback echo (sells the home-run crack carrying in open air)
     const air = ctx.createBufferSource();
     air.buffer = this.noiseBuffer;
     const airBp = ctx.createBiquadFilter();
     airBp.type = 'bandpass';
-    airBp.frequency.setValueAtTime(1100, now + 0.022);
-    airBp.Q.setValueAtTime(0.9, now + 0.022);
+    airBp.frequency.setValueAtTime(1080, now + 0.024);
+    airBp.Q.setValueAtTime(0.85, now + 0.024);
 
     const airGain = ctx.createGain();
-    airGain.gain.setValueAtTime(0.001, now + 0.022);
-    airGain.gain.linearRampToValueAtTime(0.11, now + 0.026);
-    airGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+    airGain.gain.setValueAtTime(0.001, now + 0.024);
+    airGain.gain.linearRampToValueAtTime(0.16, now + 0.029);
+    airGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
 
     air.connect(airBp).connect(airGain).connect(this.master);
-    air.start(now + 0.022);
-    air.stop(now + 0.095);
+    air.start(now + 0.024);
+    air.stop(now + 0.14);
 
-    // 4. Quick air whistle as the key spins away
+    // 5. Quick air whistle as the key spins away
     const fly = ctx.createBufferSource();
     fly.buffer = this.noiseBuffer;
     const fbp = ctx.createBiquadFilter();
     fbp.type = 'bandpass';
-    fbp.frequency.setValueAtTime(1750, now + 0.03);
-    fbp.frequency.exponentialRampToValueAtTime(720, now + 0.29);
-    fbp.Q.setValueAtTime(1.4, now + 0.03);
+    fbp.frequency.setValueAtTime(1750, now + 0.032);
+    fbp.frequency.exponentialRampToValueAtTime(720, now + 0.31);
+    fbp.Q.setValueAtTime(1.4, now + 0.032);
 
     const fg = ctx.createGain();
-    fg.gain.setValueAtTime(0.001, now + 0.03);
-    fg.gain.linearRampToValueAtTime(0.085, now + 0.055);
-    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
+    fg.gain.setValueAtTime(0.001, now + 0.032);
+    fg.gain.linearRampToValueAtTime(0.095, now + 0.058);
+    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.33);
 
     fly.connect(fbp).connect(fg).connect(this.master);
-    fly.start(now + 0.03);
-    fly.stop(now + 0.33);
+    fly.start(now + 0.032);
+    fly.stop(now + 0.35);
   }
 
   /** Soft subtle click when the button returns home and tucks its bat away. */
