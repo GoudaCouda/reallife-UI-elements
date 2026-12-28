@@ -239,7 +239,11 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
     phase === 'charging' ||
     phase === 'smash';
   const isHolding = phase === 'charging';
-  const isWalkingX = phase === 'walkX';
+  // Slight forward lean tilted toward the target key slip (capped tasteful ±5° like StrutLoginButton)
+  const strideTiltDeg =
+    phase === 'walkX'
+      ? Math.max(-5, Math.min(5, -Math.atan2(perchOffset.dy, Math.abs(perchOffset.dx) || 1) * 10))
+      : 0;
 
   const posX = walkStep === 'origin' ? 0 : perchOffset.dx;
   const posY = walkStep === 'landed' ? perchOffset.dy : 0;
@@ -327,12 +331,16 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                 <div
                   className="relative overflow-visible"
                   style={{
-                    transform: isHolding ? `translateY(${crouchPx.toFixed(1)}px)` : undefined,
+                    transform: isHolding
+                      ? `translateY(${crouchPx.toFixed(1)}px)`
+                      : phase === 'walkX'
+                        ? `rotate(${strideTiltDeg.toFixed(1)}deg)`
+                        : undefined,
                     transition: isHolding
                       ? 'none'
                       : 'transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1)',
-                    animation: isWalkingX
-                      ? 'dominoWalkSmooth 360ms ease-in-out infinite'
+                    animation: phase === 'walkX'
+                      ? 'dominoStrutBob 360ms ease-in-out infinite'
                       : phase === 'smash'
                         ? 'dominoJumpSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
                         : 'none',
@@ -481,7 +489,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                         transform: `translate(-50%, ${(-crouchPx * 0.45).toFixed(1)}px)`,
                       }}
                     >
-                      {/* Left leg */}
+                      {/* Left leg (clean straight StrutLoginButton stride while walking, bent knee on hold) */}
                       <g
                         style={{
                           transformOrigin: '18px 0px',
@@ -490,26 +498,37 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             phase === 'smash'
                               ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
                               : 'transform 160ms ease-out',
-                          animation: isWalkingX
-                            ? 'dominoRunL 360ms ease-in-out infinite'
-                            : 'none',
+                          animation:
+                            phase === 'walkX'
+                              ? 'dominoRunL 360ms ease-in-out infinite'
+                              : 'none',
                         }}
                       >
-                        <path
-                          d={`M18 0 L${(18 - kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L18 ${(13 - crouchPx * 0.35).toFixed(1)}`}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
+                        {phase === 'walkX' ? (
+                          <path
+                            d="M18 0 L18 13"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                          />
+                        ) : (
+                          <path
+                            d={`M18 0 L${(18 - kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L18 ${(13 - crouchPx * 0.35).toFixed(1)}`}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        )}
                         <line
-                          x1="14"
-                          y1={13.6 - crouchPx * 0.35}
-                          x2="19"
-                          y2={13.6 - crouchPx * 0.35}
+                          x1="13"
+                          y1={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
+                          x2="19.5"
+                          y2={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
                           stroke="currentColor"
-                          strokeWidth="3"
+                          strokeWidth="3.2"
                           strokeLinecap="round"
                         />
                       </g>
@@ -522,26 +541,37 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
                             phase === 'smash'
                               ? 'transform 95ms cubic-bezier(0.15, 0.95, 0.25, 1)'
                               : 'transform 160ms ease-out',
-                          animation: isWalkingX
-                            ? 'dominoRunR 360ms ease-in-out infinite'
-                            : 'none',
+                          animation:
+                            phase === 'walkX'
+                              ? 'dominoRunR 360ms ease-in-out infinite'
+                              : 'none',
                         }}
                       >
-                        <path
-                          d={`M30 0 L${(30 + kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L30 ${(13 - crouchPx * 0.35).toFixed(1)}`}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
+                        {phase === 'walkX' ? (
+                          <path
+                            d="M30 0 L30 13"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                          />
+                        ) : (
+                          <path
+                            d={`M30 0 L${(30 + kneeAngle * 0.14).toFixed(1)} ${(6.5 - crouchPx * 0.16).toFixed(1)} L30 ${(13 - crouchPx * 0.35).toFixed(1)}`}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        )}
                         <line
-                          x1="29"
-                          y1={13.6 - crouchPx * 0.35}
-                          x2="34"
-                          y2={13.6 - crouchPx * 0.35}
+                          x1="28.5"
+                          y1={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
+                          x2="35"
+                          y2={13.6 - (phase === 'walkX' ? 0 : crouchPx * 0.35)}
                           stroke="currentColor"
-                          strokeWidth="3"
+                          strokeWidth="3.2"
                           strokeLinecap="round"
                         />
                       </g>
@@ -694,16 +724,16 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
 
       <style>{`
         @keyframes dominoRunL {
-          0%, 100% { transform: rotate(-18deg); }
-          50% { transform: rotate(18deg); }
+          0%, 100% { transform: rotate(-28deg); }
+          50% { transform: rotate(28deg); }
         }
         @keyframes dominoRunR {
-          0%, 100% { transform: rotate(18deg); }
-          50% { transform: rotate(-18deg); }
+          0%, 100% { transform: rotate(28deg); }
+          50% { transform: rotate(-28deg); }
         }
-        @keyframes dominoWalkSmooth {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-3px); }
+        @keyframes dominoStrutBob {
+          0%, 100% { transform: translateY(-2px) rotate(2.6deg); }
+          50% { transform: translateY(-7px) rotate(1deg); }
         }
         @keyframes dominoJumpSlam {
           0% { transform: translateY(9px); }
