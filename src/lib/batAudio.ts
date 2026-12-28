@@ -243,6 +243,43 @@ class BatAudioEngine {
     osc.start(now);
     osc.stop(now + 0.048);
   }
+
+  /** Crisp cascading domino "clack-thump" as each smashed key hits the next one down. */
+  public playDominoHit(index: number) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master || !this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    // Slight downward pitch step as the cascade gathers weight
+    const pitch = Math.max(0.76, 1 - index * 0.09) * (0.97 + Math.random() * 0.06);
+
+    // 1. Dry solid collision clack
+    const snap = ctx.createBufferSource();
+    snap.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650 * pitch, now);
+    bp.Q.setValueAtTime(1.8, now);
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.001, now);
+    sg.gain.linearRampToValueAtTime(0.22, now + 0.002);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.034);
+    snap.connect(bp).connect(sg).connect(this.master);
+    snap.start(now);
+    snap.stop(now + 0.04);
+
+    // 2. Dense hollow thump as the box slams into the box below
+    const thud = ctx.createOscillator();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(220 * pitch, now);
+    thud.frequency.exponentialRampToValueAtTime(76 * pitch, now + 0.055);
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.001, now);
+    tg.gain.linearRampToValueAtTime(0.24, now + 0.003);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+    thud.connect(tg).connect(this.master);
+    thud.start(now);
+    thud.stop(now + 0.075);
+  }
 }
 
 export const batAudio = new BatAudioEngine();

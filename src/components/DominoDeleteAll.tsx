@@ -147,7 +147,7 @@ export const DominoDeleteAll: React.FC<DominoDeleteAllProps> = ({
       const td = window.setTimeout(() => {
         setDropCount(idx + 1);
         if (idx > 0) {
-          batAudio.playStep(idx);
+          batAudio.playDominoHit(idx);
         }
       }, 210 + idx * 125);
       timersRef.current.push(td);
