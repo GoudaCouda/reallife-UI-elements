@@ -161,15 +161,15 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
           style={{opacity: muted ? 0.6 : 1}}
         />
 
-        {/* Miniature outlined headphones matching the bell's gray color & line weight, sitting higher up */}
+        {/* Miniature narrow outlined headphones hugging the narrower upper part of the bell */}
         {showHeadphones && (
           <svg
             aria-hidden="true"
             viewBox="0 0 24 20"
-            className="pointer-events-none absolute left-1/2 top-1/2 w-[22px] h-[18px] overflow-visible z-20"
+            className="pointer-events-none absolute left-1/2 top-1/2 w-[17px] h-[15px] overflow-visible z-20"
             style={{
               color: 'var(--ink-muted, #666870)',
-              transform: `translate(-50%, calc(-50% + ${hpY - 2.5}px))`,
+              transform: `translate(-50%, calc(-50% + ${hpY - 2.2}px))`,
               opacity: phase === 'takingOff' ? 0 : 1,
               transition:
                 phase === 'clamped'
@@ -177,41 +177,41 @@ export const HeadphoneMuteButton: React.FC<HeadphoneMuteButtonProps> = ({
                   : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
             }}
           >
-            {/* Thin headband curving tightly over the bell crown */}
+            {/* Narrow headband curving tightly over the bell crown */}
             <path
-              d="M3.4 11.5 C3.4 2.2, 20.6 2.2, 20.6 11.5"
+              d="M5.2 11.2 C5.2 2.4, 18.8 2.4, 18.8 11.2"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.45"
+              strokeWidth="1.5"
               strokeLinecap="round"
             />
-            {/* Outlined ear cups matching bell line thickness */}
+            {/* Outlined ear cups tucked snugly against the narrower sides of the bell */}
             <rect
-              x="1.4"
+              x="3.1"
               y="9.2"
-              width="3.2"
-              height="5.8"
-              rx="1.5"
+              width="3.0"
+              height="5.6"
+              rx="1.4"
               fill="var(--card-bg, #ffffff)"
               stroke="currentColor"
-              strokeWidth="1.4"
+              strokeWidth="1.45"
             />
             <rect
-              x="19.4"
+              x="17.9"
               y="9.2"
-              width="3.2"
-              height="5.8"
-              rx="1.5"
+              width="3.0"
+              height="5.6"
+              rx="1.4"
               fill="var(--card-bg, #ffffff)"
               stroke="currentColor"
-              strokeWidth="1.4"
+              strokeWidth="1.45"
             />
 
             {/* Tiny hands gripping the ear cups briefly as they slide onto the bell */}
             {showHands && (
               <>
-                <circle cx="-0.4" cy="12.1" r="1.25" fill="currentColor" />
-                <circle cx="24.4" cy="12.1" r="1.25" fill="currentColor" />
+                <circle cx="1.2" cy="12" r="1.25" fill="currentColor" />
+                <circle cx="22.8" cy="12" r="1.25" fill="currentColor" />
               </>
             )}
           </svg>

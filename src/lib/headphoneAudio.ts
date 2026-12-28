@@ -63,50 +63,38 @@ class HeadphoneAudioEngine {
     thud.stop(now + 0.11);
   }
 
-  /** Soft, sleepy little yawn glide ("oooh-ahhh") fading peacefully into mute. */
+  /** Gentle, airy "shhh" sound hushing the notifications as the headphones seat. */
   public playSigh() {
     const ctx = this.ensureContext();
     if (!ctx || !this.master) return;
     const now = ctx.currentTime;
 
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(420, now);
-    lp.frequency.linearRampToValueAtTime(880, now + 0.24);
-    lp.frequency.exponentialRampToValueAtTime(360, now + 0.68);
-    lp.Q.setValueAtTime(1.1, now);
-    lp.connect(this.master);
+    const len = Math.floor(ctx.sampleRate * 0.42);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
 
-    // Warm smooth vocal fundamental gliding up then lazily drifting down
-    const fund = ctx.createOscillator();
-    fund.type = 'triangle';
-    fund.frequency.setValueAtTime(255, now);
-    fund.frequency.linearRampToValueAtTime(350, now + 0.2);
-    fund.frequency.exponentialRampToValueAtTime(200, now + 0.66);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
 
-    const fg = ctx.createGain();
-    fg.gain.setValueAtTime(0.001, now);
-    fg.gain.linearRampToValueAtTime(0.09, now + 0.14);
-    fg.gain.setValueAtTime(0.08, now + 0.28);
-    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+    // Soft sibilant "sh" formant band (gentle, airy, never harsh)
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2200, now);
+    bp.frequency.exponentialRampToValueAtTime(1750, now + 0.34);
+    bp.Q.setValueAtTime(1.25, now);
 
-    fund.connect(fg).connect(lp);
-    fund.start(now);
-    fund.stop(now + 0.72);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.055);
+    g.gain.setValueAtTime(0.08, now + 0.16);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
 
-    // Gentle soft sine harmony adding rounded yawn warmth (no buzz/static)
-    const soft = ctx.createOscillator();
-    soft.type = 'sine';
-    soft.frequency.setValueAtTime(510, now);
-    soft.frequency.linearRampToValueAtTime(700, now + 0.2);
-    soft.frequency.exponentialRampToValueAtTime(400, now + 0.64);
-    const sg = ctx.createGain();
-    sg.gain.setValueAtTime(0.001, now);
-    sg.gain.linearRampToValueAtTime(0.028, now + 0.15);
-    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
-    soft.connect(sg).connect(lp);
-    soft.start(now);
-    soft.stop(now + 0.68);
+    src.connect(bp).connect(g).connect(this.master);
+    src.start(now);
+    src.stop(now + 0.39);
   }
 
   /** Quiet light lift release when removing the headphones. */
