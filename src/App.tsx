@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Menu, Volume2, VolumeX, X} from 'lucide-react';
+import {Volume2, VolumeX} from 'lucide-react';
 import {
   DEMO_CATEGORIES,
   DEMO_REGISTRY,
@@ -18,10 +18,12 @@ import {
   unlockAllAudio,
 } from './lib/soundController';
 
+const ROW_TOP = DEMO_CATEGORIES.slice(0, 2); // Auth & Identity | Destructive
+const ROW_BOTTOM = DEMO_CATEGORIES.slice(2); // System & Controls | Micro / Everyday
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<DemoTab>(() => readHashTab('login'));
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Shared theme & circuit-breaker blackout/generator state
   const [isDark, setIsDark] = useState(false);
@@ -31,8 +33,7 @@ export default function App() {
   const powerDoneRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', isDark);
+    document.documentElement.classList.toggle('dark', isDark);
   }, [isDark]);
 
   // Keep #tab hash synchronized for shareable deep links & back/forward navigation
@@ -53,7 +54,6 @@ export default function App() {
 
   const selectTab = (id: DemoTab) => {
     setActiveTab(id);
-    setDrawerOpen(false);
     if (typeof window !== 'undefined' && window.location.hash !== `#${id}`) {
       window.history.replaceState(null, '', `#${id}`);
     }
@@ -88,76 +88,51 @@ export default function App() {
 
   const activeMeta = getDemoMeta(activeTab);
 
-  const renderNavContent = () => (
-    <nav className="flex flex-col gap-5" aria-label="UI controls">
-      {DEMO_CATEGORIES.map((cat) => {
+  const renderPillRow = (categories: typeof DEMO_CATEGORIES) => (
+    <div
+      className="inline-flex flex-wrap items-center justify-center gap-y-1 p-[3px] rounded-[11px] max-w-full"
+      style={{
+        backgroundColor: 'var(--switcher-bg)',
+        boxShadow: 'var(--switcher-shadow)',
+      }}
+    >
+      {categories.map((cat, catIdx) => {
         const items = DEMO_REGISTRY.filter((d) => d.category === cat.id);
         return (
-          <div key={cat.id}>
-            <div
-              className="px-2.5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] select-none"
-              style={{color: 'var(--ink-subtle)'}}
-            >
-              {cat.label}
-            </div>
-            <ul className="space-y-0.5">
+          <React.Fragment key={cat.id}>
+            {catIdx > 0 && (
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block mx-1.5 w-[1px] h-[16px]"
+                style={{backgroundColor: 'var(--line)'}}
+              />
+            )}
+            <div className="inline-flex flex-wrap items-center justify-center">
               {items.map((item) => {
                 const active = item.id === activeTab;
                 return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => selectTab(item.id)}
-                      aria-current={active ? 'page' : undefined}
-                      className="focus-ring w-full text-left px-2.5 h-[32px] rounded-[7px] text-[13px] font-medium inline-flex items-center justify-between cursor-pointer transition-colors"
-                      style={{
-                        backgroundColor: active ? 'var(--switcher-active)' : 'transparent',
-                        color: active ? 'var(--ink)' : 'var(--ink-muted)',
-                        boxShadow: active ? 'var(--switcher-active-shadow)' : 'none',
-                      }}
-                    >
-                      <span>{item.label}</span>
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className="w-1.5 h-1.5 rounded-full"
-                          style={{backgroundColor: 'var(--accent)'}}
-                        />
-                      )}
-                    </button>
-                  </li>
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => selectTab(item.id)}
+                    className="focus-ring px-3 h-[28px] rounded-[8px] text-[12.5px] font-medium cursor-pointer transition-all select-none"
+                    style={{
+                      backgroundColor: active ? 'var(--switcher-active)' : 'transparent',
+                      color: active ? 'var(--ink)' : 'var(--ink-muted)',
+                      boxShadow: active ? 'var(--switcher-active-shadow)' : 'none',
+                    }}
+                  >
+                    {item.label}
+                  </button>
                 );
               })}
-            </ul>
-          </div>
+            </div>
+          </React.Fragment>
         );
       })}
-    </nav>
-  );
-
-  const renderSoundPill = (compact = false) => (
-    <button
-      type="button"
-      onClick={handleToggleSound}
-      aria-pressed={soundEnabled}
-      aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-      className={`focus-ring inline-flex items-center justify-center gap-1.5 rounded-full font-medium cursor-pointer transition-colors ${
-        compact ? 'px-2.5 h-[30px] text-[12px]' : 'w-full px-3 h-[34px] text-[12.5px]'
-      }`}
-      style={{
-        backgroundColor: soundEnabled ? 'var(--switcher-active)' : 'var(--switcher-bg)',
-        color: soundEnabled ? 'var(--ink)' : 'var(--ink-muted)',
-        border: '1px solid var(--card-border)',
-        boxShadow: soundEnabled ? 'var(--switcher-active-shadow)' : 'none',
-      }}
-    >
-      {soundEnabled ? (
-        <Volume2 className="w-3.5 h-3.5" style={{color: 'var(--accent)'}} />
-      ) : (
-        <VolumeX className="w-3.5 h-3.5" />
-      )}
-      <span>{soundEnabled ? 'Sound On' : 'Sound Off'}</span>
-    </button>
+    </div>
   );
 
   const renderActiveDemo = () => {
@@ -185,7 +160,7 @@ export default function App() {
 
   return (
     <div
-      className={`relative min-h-full flex flex-col lg:flex-row transition-colors duration-200 ${
+      className={`relative min-h-full flex flex-col transition-colors duration-200 ${
         powerPhase === 'gen'
           ? 'power-gen-active'
           : powerPhase === 'mains'
@@ -207,101 +182,42 @@ export default function App() {
         />
       )}
 
-      {/* Desktop Left Sidebar */}
-      <aside
-        className="hidden lg:flex lg:flex-col lg:w-[236px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen px-4 py-5"
-        style={{
-          borderRight: '1px solid var(--card-border)',
-          backgroundColor: 'var(--page-bg)',
-        }}
-      >
-        <div className="px-2.5 mb-6 flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="w-2 h-2 rounded-full"
-            style={{backgroundColor: 'var(--accent)'}}
-          />
-          <span className="text-[13.5px] font-semibold tracking-[-0.02em]">
-            Real-Life UI
-          </span>
-        </div>
-
-        <div className="flex-1 overflow-y-auto pr-1">{renderNavContent()}</div>
-
-        <div className="pt-4 mt-4" style={{borderTop: '1px solid var(--card-border)'}}>
-          {renderSoundPill(false)}
-        </div>
-      </aside>
-
-      {/* Mobile Single-Row Header (one clean trigger, no scrollbar strip) */}
-      <header
-        className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 h-[52px]"
-        style={{
-          backgroundColor: 'var(--page-bg)',
-          borderBottom: '1px solid var(--card-border)',
-        }}
-      >
+      {/* Quiet top-right Sound pill */}
+      <div className="fixed top-3.5 right-3.5 sm:top-4 sm:right-4 z-30">
         <button
           type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Open controls menu"
-          className="focus-ring inline-flex items-center gap-2 px-2.5 h-[32px] rounded-[7px] text-[13px] font-medium cursor-pointer"
+          onClick={handleToggleSound}
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+          className="focus-ring inline-flex items-center gap-1.5 px-2.5 h-[30px] rounded-full text-[12px] font-medium cursor-pointer transition-colors"
           style={{
-            backgroundColor: 'var(--switcher-bg)',
-            color: 'var(--ink)',
+            backgroundColor: soundEnabled ? 'var(--switcher-active)' : 'var(--switcher-bg)',
+            color: soundEnabled ? 'var(--ink)' : 'var(--ink-muted)',
+            border: '1px solid var(--card-border)',
+            boxShadow: soundEnabled ? 'var(--switcher-active-shadow)' : 'none',
           }}
         >
-          <Menu className="w-4 h-4" />
-          <span>{activeMeta.label}</span>
+          {soundEnabled ? (
+            <Volume2 className="w-3.5 h-3.5" style={{color: 'var(--accent)'}} />
+          ) : (
+            <VolumeX className="w-3.5 h-3.5" />
+          )}
+          <span className="hidden sm:inline">{soundEnabled ? 'Sound On' : 'Sound Off'}</span>
         </button>
+      </div>
 
-        {renderSoundPill(true)}
-      </header>
+      {/* Centered pill-deck switcher + stage */}
+      <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-14 pb-10 overflow-visible">
+        <nav
+          role="tablist"
+          aria-label="UI controls"
+          className="mb-7 flex flex-col items-center gap-1.5 max-w-full"
+        >
+          {renderPillRow(ROW_TOP)}
+          {renderPillRow(ROW_BOTTOM)}
+        </nav>
 
-      {/* Mobile Slide-Over Drawer */}
-      {drawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-black/35"
-            onClick={() => setDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            className="relative z-10 w-[264px] max-w-[82vw] h-full flex flex-col px-4 py-4 shadow-xl"
-            style={{
-              backgroundColor: 'var(--card-bg)',
-              borderRight: '1px solid var(--card-border)',
-            }}
-          >
-            <div className="flex items-center justify-between px-2.5 mb-5">
-              <div className="inline-flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="w-2 h-2 rounded-full"
-                  style={{backgroundColor: 'var(--accent)'}}
-                />
-                <span className="text-[14px] font-semibold tracking-[-0.02em]">
-                  Real-Life UI
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close menu"
-                className="focus-ring p-1.5 rounded-[7px] cursor-pointer"
-                style={{color: 'var(--ink-muted)'}}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto">{renderNavContent()}</div>
-          </div>
-        </div>
-      )}
-
-      {/* Centered Demo Stage */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-10 overflow-visible">
-        <div
+        <main
           className={`w-full overflow-visible ${
             activeMeta.wide ? 'max-w-[780px]' : 'max-w-[460px]'
           }`}
@@ -314,8 +230,8 @@ export default function App() {
           >
             {activeMeta.hint}
           </p>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
