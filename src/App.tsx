@@ -21,6 +21,7 @@ import {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<DemoTab | null>(() => readHashTabOrNull());
+  const [galleryView, setGalleryView] = useState<'mechanical' | 'living'>('mechanical');
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Shared theme & circuit-breaker blackout/generator state
@@ -208,41 +209,87 @@ export default function App() {
       </div>
 
       {activeTab === null ? (
-        /* Gallery Index View — clean, unmistakable showcase of all 15 tactile controls */
+        /* Gallery Index View — clean two-tab split: Real-Life UI vs. Living Buttons */
         <main className="flex-1 w-full max-w-[820px] mx-auto px-5 sm:px-8 pt-20 pb-16">
-          <header className="mb-10">
+          <header className="mb-9">
             <h1
               className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] leading-[1.15]"
               style={{color: 'var(--ink)'}}
             >
-              Real-Life UI
+              {galleryView === 'living' ? 'Living Buttons' : 'Real-Life UI'}
             </h1>
             <p
-              className="mt-2 text-[14.5px] leading-[1.5] max-w-[46ch]"
+              className="mt-2 text-[14.5px] leading-[1.5] max-w-[48ch]"
               style={{color: 'var(--ink-muted)'}}
             >
-              Tactile web controls modeled after physical mechanisms, with synthesized Foley audio.
+              {galleryView === 'living'
+                ? 'Character-stylized controls with limbs, attitude, and synthesized Foley audio.'
+                : 'Tactile web controls modeled after physical mechanisms, with synthesized Foley audio.'}
             </p>
+
+            {/* Clean two-tab collection switcher */}
+            <div
+              role="tablist"
+              aria-label="Component collection"
+              className="mt-6 inline-flex items-center p-[3px] rounded-[10px]"
+              style={{
+                backgroundColor: 'var(--switcher-bg)',
+                boxShadow: 'var(--switcher-shadow)',
+              }}
+            >
+              {(
+                [
+                  {id: 'mechanical', label: 'Real-Life UI'},
+                  {id: 'living', label: 'Living Buttons'},
+                ] as const
+              ).map((t) => {
+                const selected = galleryView === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setGalleryView(t.id)}
+                    className="focus-ring px-3.5 h-[30px] rounded-[7px] text-[13px] font-medium cursor-pointer transition-all select-none"
+                    style={{
+                      backgroundColor: selected ? 'var(--switcher-active)' : 'transparent',
+                      color: selected ? 'var(--ink)' : 'var(--ink-muted)',
+                      boxShadow: selected ? 'var(--switcher-active-shadow)' : 'none',
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
           </header>
 
           <div className="space-y-9">
-            {DEMO_CATEGORIES.map((cat) => {
+            {DEMO_CATEGORIES.filter((cat) =>
+              galleryView === 'living' ? cat.id === 'living' : cat.id !== 'living'
+            ).map((cat) => {
               const items = DEMO_REGISTRY.filter((d) => d.category === cat.id);
               return (
                 <section key={cat.id}>
-                  <h2
-                    className="mb-3 text-[11px] font-semibold uppercase tracking-[0.07em]"
-                    style={{color: 'var(--ink-subtle)'}}
-                  >
-                    {cat.label}
-                  </h2>
+                  {galleryView === 'mechanical' && (
+                    <h2
+                      className="mb-3 text-[11px] font-semibold uppercase tracking-[0.07em]"
+                      style={{color: 'var(--ink-subtle)'}}
+                    >
+                      {cat.label}
+                    </h2>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     {items.map((item) => (
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => openDemo(item.id)}
+                        onClick={() => {
+                          setGalleryView(item.category === 'living' ? 'living' : 'mechanical');
+                          openDemo(item.id);
+                        }}
                         className="focus-ring group text-left rounded-[12px] px-4 py-3.5 cursor-pointer transition-all hover:-translate-y-[1px]"
                         style={{
                           backgroundColor: 'var(--card-bg)',
